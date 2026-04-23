@@ -1,0 +1,82 @@
+{
+  "versao": 1,
+  "dataset": "transacoes",
+  "criado_em": "2026-04-23T23:53:33.809115",
+  "campos": [
+    {
+      "nome": "transacao_id",
+      "tipo": "string",
+      "nullable": false
+    },
+    {
+      "nome": "cliente_id",
+      "tipo": "string",
+      "nullable": false
+    },
+    {
+      "nome": "produto_id",
+      "tipo": "string",
+      "nullable": false
+    },
+    {
+      "nome": "regiao",
+      "tipo": "string",
+      "nullable": false
+    },
+    {
+      "nome": "categoria",
+      "tipo": "string",
+      "nullable": false
+    },
+    {
+      "nome": "quantidade",
+      "tipo": "int32",
+      "nullable": false
+    },
+    {
+      "nome": "preco_unitario",
+      "tipo": "double",
+      "nullable": false
+    },
+    {
+      "nome": "desconto",
+      "tipo": "double",
+      "nullable": true
+    },
+    {
+      "nome": "valor_total",
+      "tipo": "double",
+      "nullable": false
+    },
+    {
+      "nome": "timestamp",
+      "tipo": "timestamp[ms]",
+      "nullable": false
+    },
+    {
+      "nome": "ano",
+      "tipo": "int32",
+      "nullable": false
+    },
+    {
+      "nome": "mes",
+      "tipo": "int32",
+      "nullable": false
+    },
+    {
+      "nome": "dia",
+      "tipo": "int32",
+      "nullable": true
+    },
+    {
+      "nome": "metodo_pagamento",
+      "tipo": "string",
+      "nullable": true
+    },
+    {
+      "nome": "estado",
+      "tipo": "string",
+      "nullable": true
+    }
+  ]
+}

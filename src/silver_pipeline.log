@@ -1,0 +1,44 @@
+23:51:12  INFO    Bronze nao encontrada. A usar data/raw/ como Bronze.
+23:51:12  INFO  [Silver] Transacoes...
+23:51:13  INFO    Lidos: 50,000
+23:51:13  INFO    [OK] 50,000 validos | 0 quarentena
+23:51:13  INFO  [Silver] Clientes...
+23:51:13  INFO    Lidos: 100,000
+23:52:29  INFO    Bronze nao encontrada. A usar data/raw/ como Bronze.
+23:52:29  INFO  [Silver] Transacoes...
+23:52:29  INFO    Lidos: 50,000
+23:52:29  INFO    [OK] 50,000 validos | 0 quarentena
+23:52:29  INFO  [Silver] Clientes...
+23:52:29  INFO    Lidos: 100,000
+23:52:29  INFO    [OK] 100,000 validos | 0 quarentena
+23:52:29  INFO  [Silver] Produtos...
+23:52:29  INFO    Lidos: 10,000
+23:52:29  INFO    [OK] 10,000 validos | 0 quarentena
+23:52:29  INFO  [Silver] Reviews...
+23:52:31  INFO    Lidos: 200,000
+23:52:32  INFO    [OK] 200,000 validos | 0 quarentena
+23:52:32  INFO  [Silver] Stream eventos...
+23:52:32  INFO    Lidos: 250
+23:53:33  INFO    Bronze nao encontrada. A usar data/raw/ como Bronze.
+23:53:33  INFO  [Silver] Transacoes...
+23:53:33  INFO    Lidos: 50,000
+23:53:33  INFO    [OK] 50,000 validos | 0 quarentena
+23:53:33  INFO  [Silver] Clientes...
+23:53:33  INFO    Lidos: 100,000
+23:53:33  INFO    [OK] 100,000 validos | 0 quarentena
+23:53:33  INFO  [Silver] Produtos...
+23:53:33  INFO    Lidos: 10,000
+23:53:34  INFO    [OK] 10,000 validos | 0 quarentena
+23:53:34  INFO  [Silver] Reviews...
+23:53:35  INFO    Lidos: 200,000
+23:53:36  INFO    [OK] 200,000 validos | 0 quarentena
+23:53:36  INFO  [Silver] Stream eventos...
+23:53:36  INFO    Lidos: 250
+23:53:36  INFO    [OK] 250 validos | 0 quarentena
+23:53:36  INFO  
+--- RELATORIO SILVER ---
+23:53:36  INFO    transacoes          :  150,000 validos |      0 quarentena | 100.0% qualidade
+23:53:36  INFO    clientes            :  200,000 validos |      0 quarentena | 100.0% qualidade
+23:53:36  INFO    produtos            :   20,000 validos |      0 quarentena | 100.0% qualidade
+23:53:37  INFO    reviews             :  400,000 validos |      0 quarentena | 100.0% qualidade
+23:53:37  INFO    stream_eventos      :      250 validos |      0 quarentena | 100.0% qualidade

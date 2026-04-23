@@ -1,0 +1,52 @@
+23:56:08  INFO    Lidas 150,000 transacoes da Silver
+23:56:08  INFO  
+[P1] Range manual (baseline) — ano/mes
+23:57:13  INFO    Lidas 150,000 transacoes da Silver
+23:57:13  INFO    Colunas: ['transacao_id', 'cliente_id', 'produto_id', 'regiao', 'categoria', 'quantidade', 'preco_unitario', 'desconto', 'valor_total', 'timestamp', 'dia', 'metodo_pagamento', 'estado', 'ano', 'mes']
+23:57:13  INFO  
+[P1] Range manual (baseline) — ano/mes
+23:57:13  INFO    [p1_range_manual] 36 ficheiros · 3.2 MB
+23:57:13  INFO    Tempo: 0.1s | 36 particoes | 3.2 MB
+23:57:13  INFO  
+[P2] Range por quantis (Jigsaw) — skew-aware
+23:57:14  INFO    [p2_range_quantis] 14 ficheiros · 2.9 MB
+23:57:14  INFO    Desequilibrio (CV): 0.4% (baseline P1 para comparacao)
+23:57:14  INFO    Tempo: 0.2s | 14 particoes | 2.9 MB
+23:57:14  INFO  
+[P3] Gini Impurity (data-driven)
+23:57:14  INFO    Gini(estado) = 0.2152
+23:57:14  INFO    Gini(categoria) = 0.7926
+23:57:14  INFO    Gini(regiao) = 0.8119
+23:57:14  INFO    Gini(metodo_pagamento) = 0.7500
+23:57:14  INFO    Gini(mes) = 0.9166
+23:57:14  INFO    Gini(ano) = 0.6667
+23:57:14  INFO    Ordem de particao (Gini crescente): ['estado', 'ano', 'metodo_pagamento', 'categoria', 'regiao', 'mes']
+23:57:14  INFO    Colunas escolhidas: estado (Gini=0.2152), ano (Gini=0.6667)
+23:57:14  INFO    [p3_gini_impurity] 9 ficheiros · 3.0 MB
+23:57:14  INFO    Tempo: 0.5s | 9 particoes | 3.0 MB
+23:57:14  INFO  
+[P4] SOP — Skipping-Oriented Partitioning (workload-driven)
+23:57:14  INFO    Features extraidas das queries: ['ano_2024', 'ano_2023', 'mes_12', 'regiao_Lisboa', 'regiao_Porto', 'estado_Concluida', 'cat_Electronica', 'cat_Moda', 'valor_gt500', 'pagamento_MBWay']
+23:57:14  INFO    A calcular feature vectors...
+23:57:21  INFO    Vectores distintos: 276
+23:57:21  INFO    Top 5 vectores mais frequentes:
+    0100010010: 9,501
+    0000010010: 9,477
+    1000010010: 9,366
+    1001010010: 6,510
+    0001010010: 6,492
+23:57:21  INFO    Blocos SOP criados: 7
+23:57:21  INFO    [p4_sop] 12 ficheiros · 3.0 MB
+23:57:21  INFO    Union vectors guardados em C:\Users\User\Documents\UN\tese\DataLakes\src\data\gold\particoes\p4_sop\union_vectors.json
+23:57:21  INFO    Tempo: 6.6s | 12 particoes | 3.0 MB
+23:57:21  INFO  
+--- RESUMO COMPARATIVO DE PARTICOES ---
+23:57:21  INFO    Tecnica                         Particoes   Tamanho MB    Tempo s
+23:57:21  INFO    ----------------------------------------------------------------
+23:57:21  INFO    P1 — Range manual                      36          3.2        0.1
+23:57:21  INFO    P2 — Range por quantis                 14          2.9        0.2
+23:57:21  INFO    P3 — Gini Impurity                      9          3.0        0.5
+23:57:21  INFO    P4 — SOP                               12          3.0        6.6
+23:57:21  INFO  
+  Proximos passos:
+23:57:21  INFO    python 08_benchmark_queries.py  — medir latencia e data skipping

@@ -1,0 +1,62 @@
+{
+  "versao": 1,
+  "dataset": "reviews",
+  "criado_em": "2026-04-23T23:53:36.231618",
+  "campos": [
+    {
+      "nome": "review_id",
+      "tipo": "string",
+      "nullable": false
+    },
+    {
+      "nome": "produto_id",
+      "tipo": "string",
+      "nullable": false
+    },
+    {
+      "nome": "cliente_id",
+      "tipo": "string",
+      "nullable": false
+    },
+    {
+      "nome": "categoria",
+      "tipo": "string",
+      "nullable": false
+    },
+    {
+      "nome": "rating",
+      "tipo": "int32",
+      "nullable": false
+    },
+    {
+      "nome": "data",
+      "tipo": "string",
+      "nullable": true
+    },
+    {
+      "nome": "texto",
+      "tipo": "string",
+      "nullable": true
+    },
+    {
+      "nome": "ano",
+      "tipo": "int32",
+      "nullable": true
+    },
+    {
+      "nome": "titulo",
+      "tipo": "string",
+      "nullable": true
+    },
+    {
+      "nome": "sentiment_score",
+      "tipo": "double",
+      "nullable": true
+    },
+    {
+      "nome": "sentiment",
+      "tipo": "string",
+      "nullable": true
+    }
+  ]
+}
