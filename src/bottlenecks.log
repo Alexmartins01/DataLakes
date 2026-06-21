@@ -1,0 +1,49 @@
+18:02:23  INFO  [BT-G1] A gerar 1,000,000 registos com skew temporal 80% Nov/Dez...
+18:02:25  INFO    Distribuicao meses: {1: 20113, 2: 19974, 3: 19834, 4: 19987, 5: 19901, 6: 19935, 7: 19915, 8: 19847, 9: 20084, 10: 19789, 11: 400611, 12: 400010}
+18:02:26  INFO    Guardado em C:\Users\User\Documents\UN\tese\DataLakes\src\data\bottlenecks\bt_g1_raw (35.2 MB, 1,000,000 linhas)
+18:02:26  INFO  
+=== BT-G1: Skew Temporal ===
+18:02:26  INFO  Problema: 80% dos dados em Nov/Dez → partições 10× desiguais
+18:02:26  INFO    [Baseline] Range por mes...
+18:02:27  INFO      CV partições: 166.2% | Avg: 1103 KB
+18:02:27  INFO    [P2 Quantis] A equilibrar partições...
+18:02:30  INFO      CV partições: 36.7% | Avg: 2770 KB
+18:02:30  INFO    Reducao de desequilibrio: 166.2% → 36.7% CV
+18:02:30  INFO    Gráfico: C:\Users\User\Documents\UN\tese\DataLakes\src\resultados\bottlenecks\BT_G1_lat_media.png
+18:02:30  INFO    Gráfico CV: C:\Users\User\Documents\UN\tese\DataLakes\src\resultados\bottlenecks\BT_G1_cv_particoes.png
+18:02:30  INFO  [BT-G2] A gerar 1,000,000 registos para workload repetitivo...
+18:02:32  INFO    Lisboa: 30.0%
+18:02:32  INFO    Concluida: 88.0%
+18:02:32  INFO    Electronica: 35.0%
+18:02:32  INFO    Guardado em C:\Users\User\Documents\UN\tese\DataLakes\src\data\bottlenecks\bt_g2_raw (35.8 MB, 1,000,000 linhas)
+18:02:32  INFO  
+=== BT-G2: Workload Repetitivo ===
+18:02:32  INFO  Problema: 90% queries filtram Lisboa+Concluida+Electronica
+18:02:32  INFO    [Baseline] Range por ano/mes...
+18:02:34  INFO    [P4 SOP] A agrupar por feature vectors...
+18:03:08  INFO    Gráfico: C:\Users\User\Documents\UN\tese\DataLakes\src\resultados\bottlenecks\BT_G2_lat_media.png
+18:03:08  INFO  [BT-G3a] A gerar 1,000,000 registos com alta cardinalidade...
+18:03:10  INFO  [BT-G3b] A gerar 1,000,000 registos com baixa cardinalidade...
+18:03:12  INFO    Guardado em C:\Users\User\Documents\UN\tese\DataLakes\src\data\bottlenecks\bt_g3a_raw (35.8 MB, 1,000,000 linhas)
+18:03:12  INFO    Guardado em C:\Users\User\Documents\UN\tese\DataLakes\src\data\bottlenecks\bt_g3b_raw (35.8 MB, 1,000,000 linhas)
+18:03:12  INFO  
+=== BT-G3: Cardinalidade de Partição ===
+18:03:12  INFO  Problema: coluna de partição com cardinalidade demasiado alta ou baixa
+18:03:12  INFO    [Alta cardinalidade] Particao por produto_id (10k partições)...
+18:04:04  INFO      10000 ficheiros | CV: 2.0% | Avg: 9.6 KB
+18:04:04  INFO    [Baixa cardinalidade] Particao por estado (3 partições)...
+18:04:06  INFO      3 ficheiros | CV: 115.6% | Avg: 13953.0 KB
+18:04:09  INFO    [P3 Gini] Colunas escolhidas: estado (G=0.217), ano (G=0.655)
+18:04:10  INFO      9 ficheiros | CV: 118.0% | Avg: 4615.3 KB
+18:04:10  INFO    Gráfico: C:\Users\User\Documents\UN\tese\DataLakes\src\resultados\bottlenecks\BT_G3_lat_media.png
+18:04:10  INFO  [BT-G4] A gerar 1,000,000 registos para filtros multi-dimensionais...
+18:04:12  INFO    Guardado em C:\Users\User\Documents\UN\tese\DataLakes\src\data\bottlenecks\bt_g4_raw (35.8 MB, 1,000,000 linhas)
+18:04:12  INFO  
+=== BT-G4: Filtros Multi-dimensionais ===
+18:04:12  INFO  Problema: queries com 2 filtros simultâneos — particao 1D so elimina uma dimensao
+18:04:12  INFO    [Baseline 1D] Particao por ano...
+18:04:13  INFO    [P5 Z-order] Clustering multi-dimensional...
+18:04:15  INFO    [P6 Hilbert] Clustering com melhor localidade...
+18:04:17  INFO    Gráfico: C:\Users\User\Documents\UN\tese\DataLakes\src\resultados\bottlenecks\BT_G4_lat_media.png
+18:04:17  INFO  
+  CSV completo: C:\Users\User\Documents\UN\tese\DataLakes\src\resultados\bottlenecks\bottlenecks_20260521_180223.csv

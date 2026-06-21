@@ -1,0 +1,17 @@
+00:42:44  INFO  
+[NORMAL] streaming...
+00:42:49  INFO    [normal/streaming] 150,000 eventos · 48 MB
+00:42:49  INFO  
+[BT_G1] streaming...
+00:42:55  INFO    [bt_g1/streaming] 150,000 eventos · 48 MB
+00:42:55  INFO  
+[BT_G2] streaming...
+00:43:01  INFO    [bt_g2/streaming] 150,000 eventos · 48 MB
+00:43:01  INFO  
+[BT_G3] streaming...
+00:43:06  INFO    [bt_g3/streaming] 150,000 eventos · 48 MB
+00:43:06  INFO  
+[BT_G4] streaming...
+00:43:11  INFO    [bt_g4/streaming] 150,000 eventos · 48 MB
+00:43:11  INFO  
+[DONE] streaming gerado em 28s
