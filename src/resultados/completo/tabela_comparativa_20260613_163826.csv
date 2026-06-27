@@ -1,6 +1,0 @@
-Dataset,Melhor latencia (normal),Lat. min (ms),Maior skipping,Skip max (%),Lat. media normal (ms),Lat. media pesada (ms),Skip medio skippable (%)
-Normal (uniforme),P6_Hilbert+I1_ZoneMaps,6.75,P7_AQWA+I4_Bitmap,39.7,9.5,20.06,20.1
-BT-G1 (skew temporal),P3_Gini+I2_Bloom,6.33,P7_AQWA+I4_Bitmap,38.8,9.29,19.56,19.1
-BT-G2 (workload rep.),P3_Gini+I1_ZoneMaps,6.33,P7_AQWA+I4_Bitmap,40.4,9.04,19.12,20.0
-BT-G3 (cardinalidade),P3_Gini+I1_ZoneMaps,6.64,P7_AQWA+I4_Bitmap,38.9,9.39,23.31,19.6
-BT-G4 (multi-dim),P3_Gini+I2_Bloom,6.23,P7_AQWA+I4_Bitmap,39.6,8.97,19.13,20.9

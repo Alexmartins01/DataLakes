@@ -28,7 +28,8 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import duckdb
 
-from config import BASE_DIR
+from config import BASE_DIR, LOG_DIR, datasets_a_processar as cfg_datasets
+from config import SEM_INDEXACAO
 from queries import QUERIES_BASE
 
 # ── Caminhos ─────────────────────────────────────────────────
@@ -45,7 +46,7 @@ logging.basicConfig(
     handlers=[
         logging.StreamHandler(),
         logging.FileHandler(
-            os.path.join(BASE_DIR, "construir_matrices.log"), encoding="utf-8"
+            os.path.join(LOG_DIR, "construir_matrices.log"), encoding="utf-8"
         ),
     ],
 )
@@ -513,22 +514,64 @@ INDEXACOES = {
 }
 
 # ═══════════════════════════════════════════════════════════════
+# METRICA: DATA SKEW RATIO
+# ═══════════════════════════════════════════════════════════════
+
+def calcular_skew_ratio(path):
+    """
+    Mede quao desigual e a distribuicao de dados pelas particoes (ficheiros).
+    Devolve um dict com:
+      - cv: coeficiente de variacao (std/media) dos tamanhos de ficheiro.
+            0 = particoes perfeitamente iguais; >1 = muito desigual.
+      - max_min_ratio: razao entre a maior e a menor particao.
+      - n_particoes: numero de ficheiros parquet.
+    A Data Skew Ratio do artigo corresponde ao CV (quanto menor, mais
+    equilibradas as particoes).
+    """
+    import glob as _glob
+    ficheiros = _glob.glob(os.path.join(path, "**", "*.parquet"), recursive=True)
+    tamanhos = [os.path.getsize(f) for f in ficheiros if os.path.getsize(f) > 0]
+    if len(tamanhos) < 1:
+        return {"cv": 0.0, "max_min_ratio": 1.0, "n_particoes": 0}
+    arr = np.array(tamanhos, dtype=float)
+    media = arr.mean()
+    cv = float(arr.std() / media) if media > 0 else 0.0
+    max_min = float(arr.max() / arr.min()) if arr.min() > 0 else float("inf")
+    return {
+        "cv": round(cv, 4),
+        "max_min_ratio": round(max_min, 2),
+        "n_particoes": len(tamanhos),
+    }
+
+# ═══════════════════════════════════════════════════════════════
 # CONSTRUÇÃO DA MATRIZ PARA UM DATASET
 # ═══════════════════════════════════════════════════════════════
 
 def construir_matriz_dataset(nome, df):
-    """Aplica todas as 45 combinacoes P×I ao dataset dado."""
+    """
+    Aplica as combinacoes de tecnicas ao dataset.
+    - Modo normal: 45 combinacoes P×I.
+    - SEM_INDEXACAO=True: apenas as 9 tecnicas de particionamento,
+      com escrita Parquet simples (sem bloom/bitmap/sidecars de indice).
+    """
     matrix_path = os.path.join(GOLD_PATH, nome, "matrix")
     os.makedirs(matrix_path, exist_ok=True)
 
-    total = len(PARTICOES) * len(INDEXACOES)
+    # Em modo sem indexacao, so a "indexacao" baseline (escrita simples)
+    if SEM_INDEXACAO:
+        indexacoes_usar = {"SemIndex": (i1_zonemaps, "Sem indexacao (escrita Parquet simples)")}
+    else:
+        indexacoes_usar = INDEXACOES
+
+    total = len(PARTICOES) * len(indexacoes_usar)
     done = 0
     resultados = []
 
     for p_id, (p_fn, p_desc) in PARTICOES.items():
-        for i_id, (i_fn, i_desc) in INDEXACOES.items():
+        for i_id, (i_fn, i_desc) in indexacoes_usar.items():
             done += 1
-            nome_combo = f"{p_id}_{i_id}"
+            # Em modo sem indexacao, o nome da combinacao e so a particao
+            nome_combo = p_id if SEM_INDEXACAO else f"{p_id}_{i_id}"
             path = os.path.join(matrix_path, nome_combo)
             log.info(f"  ({done}/{total}) {nome_combo}")
 
@@ -544,6 +587,7 @@ def construir_matriz_dataset(nome, df):
 
                 n_f = n_ficheiros(path)
                 mb  = tamanho_mb(path)
+                skew = calcular_skew_ratio(path)
                 t   = time.perf_counter() - t0
 
                 meta = {
@@ -558,6 +602,8 @@ def construir_matriz_dataset(nome, df):
                     "tamanho_mb":     round(mb, 2),
                     "tempo_build_s":  round(t, 2),
                     "n_linhas":       len(df_p),
+                    "skew_cv":        skew["cv"],
+                    "skew_max_min":   skew["max_min_ratio"],
                 }
                 guardar_meta(path, meta)
                 log.info(f"     {n_f} ficheiros · {mb:.1f} MB · {t:.1f}s")
@@ -583,11 +629,16 @@ def construir_matriz_dataset(nome, df):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--dataset", default="all",
+    parser.add_argument("--dataset", default=None,
                         help="Nome do dataset a processar (all | normal | bt_g1 | ...)")
     args = parser.parse_args()
 
-    datasets_a_processar = DATASETS if args.dataset == "all" else [args.dataset]
+    if args.dataset == "all":
+        datasets_a_processar = list(DATASETS)
+    elif args.dataset:
+        datasets_a_processar = [args.dataset]
+    else:
+        datasets_a_processar = cfg_datasets()
 
     print("=" * 60)
     print(f"  Construir matrizes P×I — {len(datasets_a_processar)} dataset(s)")

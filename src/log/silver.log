@@ -1,0 +1,9 @@
+18:01:19  INFO  
+[NORMAL]
+18:01:21  INFO    Bronze: batch=1,000,000 | stream=150,000 | reviews=200,000
+18:01:22  INFO    Unido: 1,350,000 registos
+18:01:22  INFO    Valido: 1,350,000 | Quarentena: 0
+18:01:24  INFO    Silver escrita: 45 MB
+18:01:24  INFO    Distribuicao por fonte: {'batch': 1000000, 'nao_estruturado': 200000, 'streaming': 150000}
+18:01:24  INFO  
+[DONE] Silver concluida em 5s

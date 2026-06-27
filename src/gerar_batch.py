@@ -18,7 +18,9 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 from faker import Faker
 
-from config import BASE_DIR
+from config import BASE_DIR, N_REGISTOS
+from config import datasets_a_processar as cfg_datasets
+from config import LOG_DIR
 
 BRONZE_PATH = os.path.join(BASE_DIR, "data", "bronze")
 DATASETS = ["normal", "bt_g1", "bt_g2", "bt_g3", "bt_g4"]
@@ -28,7 +30,7 @@ logging.basicConfig(
     format="%(asctime)s  %(levelname)s  %(message)s",
     datefmt="%H:%M:%S",
     handlers=[logging.StreamHandler(),
-              logging.FileHandler(os.path.join(BASE_DIR, "gerar_batch.log"), encoding="utf-8")],
+              logging.FileHandler(os.path.join(LOG_DIR, "gerar_batch.log"), encoding="utf-8")],
 )
 log = logging.getLogger("gerar_batch")
 
@@ -37,8 +39,8 @@ Faker.seed(42)
 random.seed(42)
 np.random.seed(42)
 
-N          = 1_000_000
-CHUNK_SIZE = 250_000
+N          = int(os.environ.get("DL_N_REGISTOS", N_REGISTOS))
+CHUNK_SIZE = min(250_000, max(1, int(os.environ.get("DL_N_REGISTOS", N_REGISTOS))))
 
 REGIOES    = ["Lisboa", "Porto", "Braga", "Coimbra", "Faro",
               "Setubal", "Aveiro", "Leiria", "Evora", "Viana"]
@@ -116,10 +118,11 @@ def gerar_dataset(nome):
 
 if __name__ == "__main__":
     print("=" * 60)
-    print(f"  Gerador BATCH — {N:,} transacoes × {len(DATASETS)} datasets")
+    print(f"  Gerador BATCH — {N:,} transacoes × {len(cfg_datasets())} datasets ativos")
     print("=" * 60)
     t0 = time.perf_counter()
-    for nome in DATASETS:
+    ativos = cfg_datasets()
+    for nome in ativos:
         log.info(f"\n[{nome.upper()}] batch...")
         gerar_dataset(nome)
     log.info(f"\n[DONE] batch gerado em {time.perf_counter()-t0:.0f}s")

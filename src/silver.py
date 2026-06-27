@@ -23,7 +23,8 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import duckdb
 
-from config import BASE_DIR
+from config import BASE_DIR, datasets_a_processar as cfg_datasets
+from config import LOG_DIR
 
 BRONZE_PATH = os.path.join(BASE_DIR, "data", "bronze")
 SILVER_PATH = os.path.join(BASE_DIR, "data", "silver")
@@ -34,7 +35,7 @@ logging.basicConfig(
     format="%(asctime)s  %(levelname)s  %(message)s",
     datefmt="%H:%M:%S",
     handlers=[logging.StreamHandler(),
-              logging.FileHandler(os.path.join(BASE_DIR, "silver.log"), encoding="utf-8")],
+              logging.FileHandler(os.path.join(LOG_DIR, "silver.log"), encoding="utf-8")],
 )
 log = logging.getLogger("silver")
 
@@ -64,7 +65,6 @@ SCHEMA_CANONICO = {
     "rating":           "int32",     # 1-5 estrelas
     "texto":            "string",    # texto livre da review
     "titulo":           "string",    # opcional (40% das reviews)
-    "sentiment_score":  "float64",   # opcional (20%) -1 a 1
     "tags":             "string",    # opcional (30%) — lista serializada
 }
 
@@ -83,7 +83,6 @@ def normalizar_batch(df):
     df["rating"] = None
     df["texto"] = None
     df["titulo"] = None
-    df["sentiment_score"] = None
     df["tags"] = None
     return df
 
@@ -106,7 +105,6 @@ def normalizar_streaming(df):
     df["rating"] = None
     df["texto"] = None
     df["titulo"] = None
-    df["sentiment_score"] = None
     df["tags"] = None
     return df
 
@@ -114,7 +112,7 @@ def normalizar_nao_estruturado(df):
     """
     Fonte nao estruturada (reviews) — schema muito variavel.
     Preserva os campos proprios das reviews (rating, texto, titulo,
-    sentiment_score, tags). Campos em falta ficam nulos.
+    tags). Campos em falta ficam nulos.
     """
     df = df.copy()
     df["registo_id"] = df["review_id"]
@@ -134,7 +132,6 @@ def normalizar_nao_estruturado(df):
     df["rating"]          = pd.to_numeric(df.get("rating"), errors="coerce")
     df["texto"]           = df.get("texto")
     df["titulo"]          = df.get("titulo")
-    df["sentiment_score"] = pd.to_numeric(df.get("sentiment_score"), errors="coerce")
     # tags e uma lista — serializar para string separada por virgulas
     if "tags" in df.columns:
         df["tags"] = df["tags"].apply(
@@ -246,7 +243,7 @@ def escrever_silver(dataset, df_valido, df_quar):
             df_valido[col] = df_valido[col].fillna(0).astype("int32")
 
     # Campos numericos nullable das fontes — manter como float (permite NaN)
-    for col in ["quantidade", "preco_unitario", "desconto", "rating", "sentiment_score"]:
+    for col in ["quantidade", "preco_unitario", "desconto", "rating"]:
         if col in df_valido.columns:
             df_valido[col] = pd.to_numeric(df_valido[col], errors="coerce")
 
@@ -287,7 +284,6 @@ def escrever_silver(dataset, df_valido, df_quar):
         pa.field("rating",           pa.float64()),
         pa.field("texto",            pa.string()),
         pa.field("titulo",           pa.string()),
-        pa.field("sentiment_score",  pa.float64()),
         pa.field("tags",             pa.string()),
     ])
 
@@ -359,10 +355,15 @@ def processar_dataset(dataset):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--dataset", default="all")
+    parser.add_argument("--dataset", default=None)
     args = parser.parse_args()
 
-    datasets = DATASETS if args.dataset == "all" else [args.dataset]
+    if args.dataset == "all":
+        datasets = list(DATASETS)
+    elif args.dataset:
+        datasets = [args.dataset]
+    else:
+        datasets = cfg_datasets()
 
     print("=" * 60)
     print(f"  Silver — unificacao de 3 fontes × {len(datasets)} dataset(s)")

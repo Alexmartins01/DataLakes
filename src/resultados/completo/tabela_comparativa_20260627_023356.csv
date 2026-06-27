@@ -1,0 +1,2 @@
+Dataset,Melhor latencia (normal),Lat. min (ms),Maior skipping,Skip max (%),Lat. media normal (ms),Lat. media pesada (ms),Skip medio skippable (%)
+Normal (uniforme),P3_Gini+SemIndex,7.81,P7_AQWA+SemIndex,39.7,10.42,22.9,20.1

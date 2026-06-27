@@ -28,8 +28,11 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.gridspec as gridspec
 
-from config import BASE_DIR
+from config import (BASE_DIR, LOG_DIR, datasets_a_processar, motor_efetivo,
+                    COMPARAR_CPU_GPU, N_RUNS as CFG_N_RUNS,
+                    SO_PARTICIONAMENTO, INDEXACAO_BASELINE, SEM_INDEXACAO)
 from queries import queries_para_dataset, QUERIES_BASE, QUERIES_EXTRAS
+from motor import criar_motor
 
 # ── Caminhos ─────────────────────────────────────────────────
 GOLD_PATH       = os.path.join(BASE_DIR, "data", "gold")
@@ -54,13 +57,13 @@ logging.basicConfig(
     handlers=[
         logging.StreamHandler(),
         logging.FileHandler(
-            os.path.join(BASE_DIR, "benchmark_completo.log"), encoding="utf-8"
+            os.path.join(LOG_DIR, "benchmark_completo.log"), encoding="utf-8"
         ),
     ],
 )
 log = logging.getLogger("benchmark_completo")
 
-N_RUNS = 10
+N_RUNS = CFG_N_RUNS
 
 # Colunas que aparecem directamente nas queries
 COLUNAS_QUERY = {
@@ -71,7 +74,7 @@ COLUNAS_QUERY = {
     "produto_id", "cliente_id", "registo_id",
     # Fonte e campos especificos (streaming/reviews)
     "_fonte", "canal", "is_late_arrival",
-    "rating", "sentiment_score", "texto", "titulo", "tags",
+    "rating", "texto", "titulo", "tags",
 }
 
 # ═══════════════════════════════════════════════════════════════
@@ -240,36 +243,36 @@ def estimar_skipping_partition(pasta, query, n_total, partition_cols):
     pct_skip = round((1 - bytes_lidos / bytes_total) * 100, 1)
     return max(1, n_lidos), max(0.0, pct_skip)
 
-def executar_query(pasta, query, meta, n_runs=N_RUNS):
-    pasta_norm     = normalizar_path(pasta)
-    tabela_expr    = f"read_parquet('{pasta_norm}/**/*.parquet', hive_partitioning=true)"
-    sql            = query["sql"].format(t=tabela_expr)
+def _medir_motor(motor, sql_template, pasta, n_runs):
+    """Aquece e cronometra n_runs execucoes num dado motor. Devolve lista de ms."""
+    motor.aquecer(sql_template, pasta)
+    lats = []
+    for _ in range(n_runs):
+        lats.append(motor.cronometrar(sql_template, pasta))
+    return [l for l in lats if not (isinstance(l, float) and l != l)]
+
+def executar_query(pasta, query, meta, n_runs=N_RUNS, motores=None):
+    """
+    Executa a query nos motores fornecidos (1 = so um motor; 2 = CPU+GPU).
+    `motores` e um dict {nome: instancia}. A latencia reportada em
+    lat_media e a do primeiro motor (motor principal); se houver dois,
+    os tempos do segundo vao em colunas lat_<nome>.
+    """
+    sql_template   = query["sql"]   # contem {t}, preenchido pelo motor
     n_total        = contar_ficheiros(pasta)
     partition_cols = meta.get("partition_cols", obter_partition_cols(pasta))
     p_id           = meta.get("particao_id", "")
 
-    # Warm-up
-    try:
-        con = duckdb.connect()
-        con.execute(sql)
-        con.close()
-    except Exception:
-        pass
+    if motores is None:
+        motores = {"cpu": criar_motor("cpu")}
 
-    latencias = []
-    for _ in range(n_runs):
-        con = duckdb.connect()
-        t0 = time.perf_counter()
-        try:
-            con.execute(sql)
-            latencias.append((time.perf_counter() - t0) * 1000)
-        except Exception as e:
-            log.warning(f"    Query falhou: {e}")
-            latencias.append(float("nan"))
-        finally:
-            con.close()
+    nomes = list(motores.keys())
+    lats_por_motor = {}
+    for nome, motor in motores.items():
+        lats_por_motor[nome] = _medir_motor(motor, sql_template, pasta, n_runs)
 
-    lats_ok = [l for l in latencias if not (isinstance(l, float) and l != l)]
+    # Motor principal = primeiro da lista
+    lats_ok = lats_por_motor[nomes[0]]
     if not lats_ok:
         return None
 
@@ -290,13 +293,17 @@ def executar_query(pasta, query, meta, n_runs=N_RUNS):
         "n_ficheiros_lidos": n_lidos,
         "n_ficheiros_total": n_total,
         "pct_skipping":      pct_skip,
+        "motor_principal":   nomes[0],
+        # tempos por motor (lat_cpu, lat_gpu quando aplicavel)
+        **{f"lat_{nm}_ms": round(float(np.mean(lst)), 2)
+           for nm, lst in lats_por_motor.items() if lst},
     }
 
 # ═══════════════════════════════════════════════════════════════
 # BENCHMARK POR DATASET
 # ═══════════════════════════════════════════════════════════════
 
-def benchmark_dataset(nome):
+def benchmark_dataset(nome, motores):
     matrix_path = os.path.join(GOLD_PATH, nome, "matrix")
     queries     = queries_para_dataset(nome)
 
@@ -305,6 +312,11 @@ def benchmark_dataset(nome):
         if d.is_dir() and not d.name.startswith("_"):
             meta = carregar_meta(d.path)
             if meta:
+                # Modo so-particionamento: manter apenas a indexacao baseline
+                # (nao se aplica quando SEM_INDEXACAO, pois ja nao ha matriz P×I)
+                if (SO_PARTICIONAMENTO and not SEM_INDEXACAO
+                        and meta.get("indexacao_id") != INDEXACAO_BASELINE):
+                    continue
                 combinacoes.append((d.name, d.path, meta))
 
     if not combinacoes:
@@ -316,7 +328,7 @@ def benchmark_dataset(nome):
     resultados = []
     for combo_nome, pasta, meta in sorted(combinacoes):
         for q in queries:
-            metricas = executar_query(pasta, q, meta)
+            metricas = executar_query(pasta, q, meta, motores=motores)
             if not metricas:
                 continue
             resultados.append({
@@ -341,6 +353,10 @@ def benchmark_dataset(nome):
                 "ficheiros_total": metricas["n_ficheiros_total"],
                 "pct_skipping":    metricas["pct_skipping"],
                 "tamanho_mb":      meta.get("tamanho_mb", 0),
+                "tempo_build_s":   meta.get("tempo_build_s", None),
+                "skew_cv":         meta.get("skew_cv", None),
+                "skew_max_min":    meta.get("skew_max_min", None),
+                "n_particoes":     meta.get("n_ficheiros", None),
             })
             log.info(f"    {combo_nome} {q['id']}: {metricas['lat_media']:.1f}ms | {metricas['pct_skipping']:.0f}% skip")
 
@@ -509,26 +525,54 @@ def tabela_comparativa(todos_df, ts):
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--dataset", default="all",
-                        help="Dataset a benchmarkar (all | normal | bt_g1 | ...)")
+    parser.add_argument("--dataset", default=None,
+                        help="Sobrepoe a config: all | normal | bt_g1 | ...")
+    parser.add_argument("--motor", default=None,
+                        help="Sobrepoe a config: cpu | gpu | auto")
     args = parser.parse_args()
 
-    datasets_a_processar = DATASETS if args.dataset == "all" else [args.dataset]
+    # Datasets: argumento da linha de comando tem prioridade sobre a config
+    if args.dataset == "all":
+        lista_datasets = list(DATASETS)
+    elif args.dataset:
+        lista_datasets = [args.dataset]
+    else:
+        lista_datasets = datasets_a_processar()   # da config
+
+    # Motor(es) de execucao
+    if args.motor:
+        motor_nome = args.motor if args.motor != "auto" else motor_efetivo()
+    else:
+        motor_nome = motor_efetivo()
+
+    motores = {}
+    if COMPARAR_CPU_GPU:
+        # Corre CPU e GPU lado a lado (resultado adicional da tese)
+        motores["cpu"] = criar_motor("cpu")
+        try:
+            motores["gpu"] = criar_motor("gpu")
+        except RuntimeError as e:
+            log.warning(f"GPU indisponivel para comparacao: {e}")
+    else:
+        motores[motor_nome] = criar_motor(motor_nome)
+
+    motores_desc = ", ".join(f"{m.nome} ({m.descricao})" for m in motores.values())
 
     print("=" * 60)
-    print(f"  Benchmark completo — {len(datasets_a_processar)} dataset(s)")
+    print(f"  Benchmark completo — {len(lista_datasets)} dataset(s)")
+    print(f"  Motor(es): {motores_desc}")
     print(f"  {N_RUNS} runs por query por combinacao")
     print("=" * 60)
 
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
     todos_dfs = []
 
-    for nome in datasets_a_processar:
+    for nome in lista_datasets:
         log.info(f"\n{'='*50}")
         log.info(f"  DATASET: {nome.upper()}")
         log.info(f"{'='*50}")
 
-        df = benchmark_dataset(nome)
+        df = benchmark_dataset(nome, motores)
         if df.empty:
             continue
 

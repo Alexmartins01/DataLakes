@@ -17,7 +17,9 @@ from datetime import datetime, timedelta
 import numpy as np
 from faker import Faker
 
-from config import BASE_DIR
+from config import BASE_DIR, N_REGISTOS_STREAMING
+from config import datasets_a_processar as cfg_datasets
+from config import LOG_DIR
 
 BRONZE_PATH = os.path.join(BASE_DIR, "data", "bronze")
 DATASETS = ["normal", "bt_g1", "bt_g2", "bt_g3", "bt_g4"]
@@ -27,7 +29,7 @@ logging.basicConfig(
     format="%(asctime)s  %(levelname)s  %(message)s",
     datefmt="%H:%M:%S",
     handlers=[logging.StreamHandler(),
-              logging.FileHandler(os.path.join(BASE_DIR, "gerar_streaming.log"), encoding="utf-8")],
+              logging.FileHandler(os.path.join(LOG_DIR, "gerar_streaming.log"), encoding="utf-8")],
 )
 log = logging.getLogger("gerar_streaming")
 
@@ -35,8 +37,8 @@ Faker.seed(42)
 random.seed(42)
 np.random.seed(42)
 
-N_STREAM   = 150_000   # eventos por dataset (menos que batch — stream e incremental)
-CHUNK_SIZE = 50_000
+N_STREAM   = int(os.environ.get("DL_N_STREAMING", N_REGISTOS_STREAMING))
+CHUNK_SIZE = min(50_000, max(1, int(os.environ.get("DL_N_STREAMING", N_REGISTOS_STREAMING))))
 
 REGIOES = ["Lisboa", "Porto", "Braga", "Coimbra", "Faro",
            "Setubal", "Aveiro", "Leiria", "Evora", "Viana"]
@@ -115,10 +117,11 @@ def gerar_dataset(nome):
 
 if __name__ == "__main__":
     print("=" * 60)
-    print(f"  Gerador STREAMING — {N_STREAM:,} eventos × {len(DATASETS)} datasets")
+    print(f"  Gerador STREAMING — {N_STREAM:,} eventos × {len(cfg_datasets())} datasets ativos")
     print("=" * 60)
     t0 = time.perf_counter()
-    for nome in DATASETS:
+    ativos = cfg_datasets()
+    for nome in ativos:
         log.info(f"\n[{nome.upper()}] streaming...")
         gerar_dataset(nome)
     log.info(f"\n[DONE] streaming gerado em {time.perf_counter()-t0:.0f}s")

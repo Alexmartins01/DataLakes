@@ -1,0 +1,31 @@
+18:01:24  INFO  
+==================================================
+18:01:24  INFO  [NORMAL]
+18:01:24  INFO  ==================================================
+18:01:26  INFO    [normal] 1,350,000 linhas | 22 colunas
+18:01:26  INFO    (1/9) P1_Range
+18:01:28  INFO       36 ficheiros · 49.6 MB · 1.7s
+18:01:28  INFO    (2/9) P2_Quantis
+18:01:32  INFO       14 ficheiros · 51.0 MB · 4.1s
+18:01:32  INFO    (3/9) P3_Gini
+18:01:38  INFO      P3 Gini: estado=0.217, _fonte=0.417
+18:01:39  INFO       6 ficheiros · 48.1 MB · 7.2s
+18:01:39  INFO    (4/9) P4_SOP
+18:01:39  INFO      P4 SOP blocking features: ['fonte_reviews', 'fonte_streaming', 'estado_Concluida', 'cat_Electronica', 'valor_gt500', 'mes_nov_dez', 'regiao_Lisboa', 'regiao_Porto']
+18:02:38  INFO       24 ficheiros · 53.3 MB · 59.5s
+18:02:38  INFO    (5/9) P5_Zorder
+18:02:44  INFO      P5 Z-order: ['estado', '_fonte', 'ano']
+18:02:47  INFO       3 ficheiros · 54.2 MB · 8.5s
+18:02:47  INFO    (6/9) P6_Hilbert
+18:02:53  INFO      P6 Hilbert: estado, _fonte
+18:02:56  INFO       3 ficheiros · 52.9 MB · 9.3s
+18:02:56  INFO    (7/9) P7_AQWA
+18:02:56  INFO      P7 AQWA: ['_fonte', 'regiao']
+18:02:58  INFO       30 ficheiros · 51.6 MB · 1.4s
+18:02:58  INFO    (8/9) P8_QUILTS
+18:02:59  INFO      P8 QUILTS: ['_fonte', 'regiao']
+18:03:00  INFO       30 ficheiros · 51.6 MB · 2.3s
+18:03:00  INFO    (9/9) P9_CompSort
+18:03:04  INFO      P9 CompSort: ['estado', '_fonte', 'metodo_pagamento', 'categoria', 'regiao', 'canal']
+18:03:05  INFO       36 ficheiros · 49.7 MB · 5.3s
+18:03:05  INFO    [normal] 9 combinacoes concluidas
