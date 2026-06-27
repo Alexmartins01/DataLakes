@@ -419,6 +419,262 @@ def tabela_resumo(df, nome, ts):
     log.info(f"  {os.path.basename(p)}")
 
 # ═══════════════════════════════════════════════════════════════
+# VALIDACAO — skipping simulado vs real (DuckDB)
+# Le o CSV produzido por validar_skipping.py e mostra a concordancia.
+# ═══════════════════════════════════════════════════════════════
+
+def _carregar_validacao(nome):
+    """Procura o CSV de validacao mais recente para o dataset."""
+    cand = os.path.join(BASE_DIR, "resultados", "validacao")
+    fs = sorted(glob.glob(os.path.join(cand, f"validacao_skipping_{nome}_*.csv")))
+    if not fs:
+        fs = sorted(glob.glob(os.path.join(cand, "validacao_skipping_TODOS_*.csv")))
+    if not fs:
+        return None
+    df = pd.read_csv(fs[-1])
+    if "dataset" in df.columns:
+        df = df[df["dataset"] == nome]
+    return df.dropna(subset=["skip_real_pct"]) if not df.empty else None
+
+
+def validacao_skipping(nome, ts):
+    """
+    Figura de validacao da metrica de data skipping:
+      - painel esquerdo: scatter simulado vs real, com a diagonal y=x.
+        Pontos sobre a diagonal = concordancia perfeita. A cor codifica
+        a tecnica; o desvio vertical face a diagonal e o erro.
+      - painel direito: tabela-resumo com as estatisticas de concordancia.
+    """
+    val = _carregar_validacao(nome)
+    if val is None or val.empty:
+        log.warning(f"  [{nome}] sem CSV de validacao — corre validar_skipping.py primeiro")
+        return
+
+    sim = val["skip_simulado_pct"].values
+    real = val["skip_real_pct"].values
+    erro = val["erro_abs_pp"].abs()
+    corr = np.corrcoef(sim, real)[0, 1] if len(val) > 1 else float("nan")
+
+    fig, (axL, axR) = plt.subplots(
+        1, 2, figsize=(14, 6.2), gridspec_kw={"width_ratios": [1.4, 1.0]}
+    )
+
+    # ── Painel esquerdo: scatter sim vs real ────────────────────────────
+    axL.plot([0, 100], [0, 100], "--", color="#94A3B8", linewidth=1.4,
+             zorder=1, label="concordancia perfeita (y = x)")
+    # banda de ±5 pp para contexto visual
+    axL.fill_between([0, 100], [-5, 95], [5, 105], color="#CBD5E1",
+                     alpha=0.25, zorder=0, label="margem ±5 pp")
+
+    if "particao_id" in val.columns:
+        for p in sorted(val["particao_id"].unique()):
+            sub = val[val["particao_id"] == p]
+            axL.scatter(sub["skip_simulado_pct"], sub["skip_real_pct"],
+                        s=55, color=cor(p), edgecolor="white", linewidth=0.6,
+                        alpha=0.9, zorder=3, label=lbl(p))
+    else:
+        axL.scatter(sim, real, s=55, color="#0F766E", edgecolor="white",
+                    linewidth=0.6, alpha=0.9, zorder=3)
+
+    axL.set_xlim(-3, 103); axL.set_ylim(-3, 103)
+    axL.set_xlabel("Data skipping SIMULADO (%)", fontsize=11)
+    axL.set_ylabel("Data skipping REAL · DuckDB (%)", fontsize=11)
+    axL.set_title("Simulado vs Real — cada ponto e uma query×tecnica",
+                  fontsize=12, fontweight="bold")
+    axL.grid(alpha=0.25)
+    axL.set_aspect("equal", adjustable="box")
+    axL.legend(fontsize=7, loc="upper left", ncol=2, framealpha=0.9)
+
+    # ── Painel direito: tabela-resumo de concordancia ───────────────────
+    axR.axis("off")
+    pct0 = (erro == 0).mean() * 100
+    pct5 = (erro <= 5).mean() * 100
+    delta = real - sim
+    n_real_maior = int((delta > 0.5).sum())
+    n_real_menor = int((delta < -0.5).sum())
+    n_iguais = int((np.abs(delta) <= 0.5).sum())
+
+    linhas = [
+        ["Pares avaliados",            f"{len(val)}"],
+        ["Correlacao (sim vs real)",   f"{corr:+.4f}"],
+        ["Erro absoluto medio",        f"{erro.mean():.2f} pp"],
+        ["Erro absoluto mediano",      f"{np.median(erro):.2f} pp"],
+        ["Erro maximo",                f"{erro.max():.2f} pp"],
+        ["Pares com erro = 0",         f"{pct0:.0f} %"],
+        ["Pares com erro <= 5 pp",     f"{pct5:.0f} %"],
+        ["Real > simulado",            f"{n_real_maior}"],
+        ["Real ~ simulado (|d|<=0.5)", f"{n_iguais}"],
+        ["Real < simulado",            f"{n_real_menor}"],
+    ]
+    tab = axR.table(cellText=linhas, colLabels=["Metrica", "Valor"],
+                    loc="center", cellLoc="left", colWidths=[0.62, 0.30])
+    tab.auto_set_font_size(False); tab.set_fontsize(10.5); tab.scale(1, 1.6)
+    for j in range(2):
+        tab[0, j].set_facecolor("#0F766E")
+        tab[0, j].set_text_props(color="white", fontweight="bold")
+    for i in range(1, len(linhas) + 1):
+        tab[i, 1].set_text_props(fontweight="bold")
+        if i % 2 == 0:
+            for j in range(2):
+                tab[i, j].set_facecolor("#F1F5F9")
+    axR.set_title("Concordancia da metrica de skipping",
+                  fontsize=12, fontweight="bold", pad=14)
+
+    fig.suptitle(
+        f"Validacao do Data Skipping · simulado (partition pruning) vs real (DuckDB)"
+        f"  ·  [{DATASET_LABELS.get(nome, nome)}]",
+        fontsize=13, fontweight="bold", y=1.0,
+    )
+    fig.tight_layout(rect=[0, 0, 1, 0.97])
+    p = os.path.join(VIS_PATH, f"Mval_skipping_{nome}_{ts}.png")
+    fig.savefig(p, dpi=140, bbox_inches="tight"); plt.close()
+    log.info(f"  {os.path.basename(p)}")
+
+
+# ═══════════════════════════════════════════════════════════════
+# SCORE — ranking multi-criterio Entropy-Weight + TOPSIS
+# (metodo de Huang 2008). Usa o modulo scoring.py.
+# Dois scorings independentes e ortogonais:
+#   1) DESEMPENHO de query  (latencia + skipping)
+#   2) CUSTO de construcao  (tempo de build + espaco)
+# ═══════════════════════════════════════════════════════════════
+
+def _plot_ranking(res, nome, ts, *, fname, titulo, xlabel, anotacao_fn, nota):
+    """
+    Desenha um ranking TOPSIS generico em barras horizontais.
+
+    res         : ResultadoScoring (tem .tabela ordenada e .pesos).
+    fname       : nome base do ficheiro png.
+    titulo      : titulo do grafico.
+    xlabel      : legenda do eixo x.
+    anotacao_fn : funcao (particao_id) -> string curta com os valores dos
+                  criterios para aquela tecnica (ex.: "lat 8.5ms · skip 35%").
+    nota        : texto da caixa de pesos (transparencia metodologica).
+    """
+    tab = res.tabela
+    parts = list(tab.index)                 # ja ordenado por score desc
+    scores = tab["score"].values
+
+    y = np.arange(len(parts))[::-1]
+    fig, ax = plt.subplots(figsize=(11.5, 0.66 * len(parts) + 2.0))
+    ax.barh(y, scores, color=[cor(p) for p in parts],
+            edgecolor="black", linewidth=0.5, alpha=0.92, zorder=3)
+
+    LIM = 0.30  # acima deste score o rotulo cabe dentro da barra
+    for yi, p, s in zip(y, parts, scores):
+        info = anotacao_fn(p)
+        if s >= LIM:
+            ax.text(0.010, yi, lbl(p), va="center", ha="left",
+                    fontsize=10, fontweight="bold", color="white", zorder=5)
+            ax.text(s - 0.012, yi, info, va="center", ha="right",
+                    fontsize=8, color="white", zorder=5)
+            ax.text(s + 0.014, yi, f"{s:.3f}", va="center", ha="left",
+                    fontsize=10.5, fontweight="bold", color="#0F172A", zorder=5)
+        else:
+            ax.text(s + 0.014, yi, f"{s:.3f}", va="center", ha="left",
+                    fontsize=10.5, fontweight="bold", color="#0F172A", zorder=5)
+            ax.text(s + 0.075, yi, f"{lbl(p)}   ·   {info}",
+                    va="center", ha="left", fontsize=9, color="#334155", zorder=5)
+
+    ax.set_yticks(y)
+    ax.set_yticklabels([f"{i+1}\u00ba" for i in range(len(parts))], fontsize=10)
+    ax.set_xlim(0, 1.16)
+    ax.set_xlabel(xlabel, fontsize=11)
+    ax.set_title(titulo, fontsize=13, fontweight="bold", pad=10)
+    ax.grid(axis="x", alpha=0.25, zorder=0)
+    ax.invert_yaxis()
+
+    pesos_txt = "Pesos por entropia (objetivos):\n" + "\n".join(
+        f"  {c.replace('_',' ')}:  {w:.3f}" for c, w in res.pesos.items()
+    )
+    pesos_txt += "\n\n" + nota
+    fig.text(0.985, 0.015, pesos_txt, ha="right", va="bottom", fontsize=8,
+             color="#334155",
+             bbox=dict(boxstyle="round,pad=0.5", facecolor="#F1F5F9",
+                       edgecolor="#CBD5E1"))
+
+    fig.subplots_adjust(bottom=0.16, right=0.97)
+    p = os.path.join(VIS_PATH, f"{fname}_{nome}_{ts}.png")
+    fig.savefig(p, dpi=140); plt.close()
+    log.info(f"  {os.path.basename(p)}")
+
+
+def score_ranking(df, nome, ts):
+    """Ranking 1 — DESEMPENHO de query (latencia + skipping)."""
+    try:
+        from scoring import score_dataset
+    except Exception as e:
+        log.warning(f"  [{nome}] scoring.py indisponivel ({e}) — salto o ranking")
+        return
+    try:
+        res = score_dataset(df)
+    except Exception as e:
+        log.warning(f"  [{nome}] nao foi possivel calcular o score: {e}")
+        return
+
+    tab = res.tabela
+    lat = tab["latencia_ms"]; sk = tab["skipping_pct"]
+    def anota(p):
+        return f"lat {lat[p]:.1f}ms · skip {sk[p]:.0f}%"
+
+    _plot_ranking(
+        res, nome, ts,
+        fname="Mscore_ranking",
+        titulo=f"Score 1 · DESEMPENHO (Entropy-Weight + TOPSIS)  [{DATASET_LABELS.get(nome, nome)}]",
+        xlabel="Score · Closeness Coefficient do TOPSIS  (0 = pior, 1 = ideal)",
+        anotacao_fn=anota,
+        nota=("Nota: a entropia pondera pela dispersao;\n"
+              "o skipping varia mais entre tecnicas, logo\n"
+              "domina o peso (ver discussao na tese)."),
+    )
+
+
+def score_ranking_custo(df, nome, ts):
+    """Ranking 2 — CUSTO de construcao (tempo de build + espaco)."""
+    try:
+        from scoring import score_custo_dataset
+    except Exception as e:
+        log.warning(f"  [{nome}] scoring.py indisponivel ({e}) — salto o ranking de custo")
+        return
+    try:
+        res, crit = score_custo_dataset(df)
+    except Exception as e:
+        log.warning(f"  [{nome}] ranking de custo indisponivel: {e}")
+        return
+
+    tab = res.tabela
+    tem_build = "tempo_build_s" in crit
+    mb = tab["tamanho_mb"] if "tamanho_mb" in tab.columns else None
+    tb = tab["tempo_build_s"] if tem_build else None
+
+    def anota(p):
+        partes = []
+        if tem_build:
+            partes.append(f"build {tb[p]:.1f}s")
+        if mb is not None:
+            partes.append(f"{mb[p]:.0f}MB")
+        return " · ".join(partes)
+
+    if tem_build:
+        nota = ("Nota: ambos sao criterios de custo (menor=melhor).\n"
+                "O tempo de build varia mais que o espaco, logo\n"
+                "domina o peso (ver discussao na tese).")
+    else:
+        nota = ("Nota: sem 'tempo_build_s' no CSV — ranking feito\n"
+                "SO com o espaco. Corre o benchmark atualizado\n"
+                "para incluir o tempo de construcao.")
+
+    _plot_ranking(
+        res, nome, ts,
+        fname="Mscore_ranking_custo",
+        titulo=f"Score 2 · CUSTO de construcao (Entropy-Weight + TOPSIS)  [{DATASET_LABELS.get(nome, nome)}]",
+        xlabel="Score · Closeness Coefficient do TOPSIS  (0 = pior, 1 = ideal)",
+        anotacao_fn=anota,
+        nota=nota,
+    )
+
+
+# ═══════════════════════════════════════════════════════════════
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
@@ -448,5 +704,8 @@ if __name__ == "__main__":
         m3c_skipping_multiplos(df_d, nome, ts)
         m4_custo(df_d, nome, ts)
         tabela_resumo(df_d, nome, ts)
+        validacao_skipping(nome, ts)
+        score_ranking(df_d, nome, ts)
+        score_ranking_custo(df_d, nome, ts)
 
     print(f"\n  [DONE] Graficos em: {VIS_PATH}")

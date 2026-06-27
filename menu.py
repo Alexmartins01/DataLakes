@@ -26,6 +26,8 @@ PIPELINE = [
     ("silver.py",                "Unificar 3 fontes + schema enforcement -> Silver"),
     ("construir_matrices.py",    "Construir matriz P×I (45 combos) -> Gold"),
     ("benchmark_completo.py",    "Benchmark (motor configuravel: CPU/GPU)"),
+    ("validar_skipping.py",      "Validar data skipping (simulado vs real DuckDB)"),
+    ("scoring.py",               "Score Entropy-Weight + TOPSIS (ranking das tecnicas)"),
     ("visualizacoes.py",         "Gerar graficos compreensivos dos resultados"),
 ]
 GERADORES = ["gerar_batch.py", "gerar_streaming.py", "gerar_nao_estruturado.py"]
@@ -240,6 +242,8 @@ def mostrar_menu(cfg):
         existe = os.path.isfile(os.path.join(SRC, f))
         marca = f"{C.GREEN}●{C.RESET}" if existe else f"{C.RED}○{C.RESET}"
         print(f"  {C.BOLD}{i}{C.RESET}  {marca} {d}")
+    print(f"\n  {C.DIM}Nota: os passos 7 (validar) e 8 (scoring) usam os{C.RESET}")
+    print(f"  {C.DIM}resultados do benchmark (passo 6); corre-o primeiro.{C.RESET}")
     print(f"\n  {C.BOLD}{C.RED}Q{C.RESET}  Sair")
 
 def pausa_voltar():
