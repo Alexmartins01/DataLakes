@@ -193,16 +193,22 @@ def matriz_desempenho(df):
     """
     Constroi a matriz de decisao (tecnica × {latencia_ms, skipping_pct}) a
     partir do DataFrame bruto de um dataset.
-      - latencia_ms  : media de lat_media_ms sobre TODAS as queries.
-      - skipping_pct : media de pct_skipping sobre queries SKIPPABLE
-                       (full-scan dariam sempre 0 e enviesariam a media).
+
+    O score de desempenho avalia a capacidade de responder a consultas que
+    PODEM beneficiar do particionamento, pelo que ambos os criterios sao
+    calculados apenas sobre as queries SKIPPABLE:
+      - latencia_ms  : media de lat_media_ms sobre queries skippable.
+      - skipping_pct : media de pct_skipping sobre queries skippable.
+    As full-scan leem tudo independentemente do layout (skipping sempre 0 e
+    latencia insensivel a tecnica no que toca a poda), por isso incluí-las
+    enviesaria o score; sao analisadas a parte no grafico M1.
     """
-    lat = df.groupby("particao_id")["lat_media_ms"].mean()
     if "tipo_acesso" in df.columns:
-        base_sk = df[df["tipo_acesso"] == "skippable"]
+        base = df[df["tipo_acesso"] == "skippable"]
     else:
-        base_sk = df
-    skip = base_sk.groupby("particao_id")["pct_skipping"].mean()
+        base = df
+    lat = base.groupby("particao_id")["lat_media_ms"].mean()
+    skip = base.groupby("particao_id")["pct_skipping"].mean()
 
     M = pd.DataFrame({"latencia_ms": lat, "skipping_pct": skip}).dropna()
     ordem = [p for p in ORDEM_TECNICAS if p in M.index]

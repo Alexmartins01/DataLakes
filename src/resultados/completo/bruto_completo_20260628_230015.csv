@@ -1,0 +1,1117 @@
+dataset,dataset_label,genero,tipo_acesso,perfil_latencia,combinacao,particao_id,particao_desc,indexacao_id,indexacao_desc,query_id,query_nome,lat_media_ms,lat_std_ms,lat_min_ms,lat_max_ms,n_runs_ok,ficheiros_lidos,ficheiros_total,pct_skipping,tamanho_mb,tempo_build_s,skew_cv,skew_max_min,n_particoes
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),AGG-01,Receita total por regiao,13.27,0.52,12.45,14.27,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),AGG-02,Ticket medio por categoria,12.72,0.79,11.36,14.12,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),AGG-03,Volume de vendas por mes,10.25,0.43,9.46,10.83,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),AGG-04,Distribuicao por estado de transacao,11.67,0.89,10.61,13.51,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),AGG-05,Metodos de pagamento mais usados,10.45,0.67,9.65,11.79,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),AGG-06,Receita por regiao e categoria (cubo 2D),16.36,0.85,15.01,17.56,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),AGG-07,Top 10 produtos por receita,17.87,0.47,16.89,18.44,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),AGG-08,Numero de transacoes por cliente (top 20),31.32,1.43,29.73,34.33,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),LKP-01,Lookup de cliente especifico,19.16,0.6,18.43,20.06,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),LKP-02,Lookup de produto especifico,42.64,0.82,41.47,43.81,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),LKP-03,Transacoes de cliente canceladas,19.02,0.8,17.74,20.11,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),LKP-04,Lookup de transacao por ID,16.9,0.95,15.3,19.19,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),LKP-05,Multiplos produtos (lista de IDs),11.73,0.58,10.87,12.52,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),LKP-06,Cliente numa regiao especifica,15.2,0.52,14.33,16.2,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",range,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),RNG-01,Transacoes de valor alto (>500),11.39,0.57,10.89,12.86,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",range,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),RNG-02,Transacoes de valor medio (100-500),11.07,0.46,10.21,11.66,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",range,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),RNG-03,Transacoes de valor muito alto (>1000),11.43,0.71,10.17,12.32,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",range,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),RNG-04,Quantidade elevada (>3 unidades),11.81,0.49,10.67,12.55,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",range,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),RNG-05,Transacoes com desconto significativo (>=15%),10.24,0.37,9.53,10.7,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",range,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),RNG-06,Valor alto numa categoria especifica,11.85,0.62,10.72,12.98,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),MDIM-01,Ano + regiao,8.11,0.57,7.17,9.03,10,12,36,65.2,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),MDIM-02,Mes + categoria,8.07,0.69,7.03,9.43,10,6,36,83.3,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),MDIM-03,Regiao + estado + categoria (3D),11.09,0.49,10.33,11.84,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),MDIM-04,Estado + metodo pagamento,9.75,0.72,8.35,10.63,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),MDIM-05,Categoria + estado,9.43,0.51,8.5,10.34,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),MDIM-06,Ano + categoria + valor,8.8,0.35,8.36,9.48,10,12,36,60.7,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),MDIM-07,Regiao + metodo pagamento (cruzamento comportamento),14.93,0.66,13.85,15.94,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),MDIM-08,Trimestre + regiao + estado,9.45,0.74,8.05,10.43,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),TMP-01,Pico de vendas (Nov/Dez),8.58,0.68,7.57,10.27,10,6,36,83.3,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),TMP-02,Mes especifico (Janeiro),7.09,0.65,6.39,8.36,10,3,36,91.7,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),TMP-03,Ano completo (2023),8.11,0.81,6.8,9.67,10,12,36,65.2,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),TMP-04,Comparacao Q4 multi-ano,8.56,0.35,8.21,9.33,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),TMP-05,Primeiro semestre 2024,8.84,2.64,7.0,15.84,10,12,36,60.7,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",temporal,full_scan,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),TMP-06,Evolucao anual de receita,10.91,0.54,10.12,11.92,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",texto,full_scan,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),TXT-01,Eventos por fonte de origem,9.73,0.88,8.53,11.98,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",texto,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),TXT-02,Apenas eventos de streaming,9.57,0.29,9.16,10.24,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",texto,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),TXT-03,Apenas reviews (nao estruturado),10.9,1.02,9.46,13.04,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",texto,full_scan,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),TXT-04,Comparacao volume por fonte,12.85,0.65,12.06,14.07,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",texto,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),TXT-05,Batch vs streaming numa regiao,11.57,0.67,10.91,13.25,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",texto,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),TXT-06,Registos sem cliente (reviews anonimos),11.17,0.71,10.04,12.55,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",having,full_scan,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),HAV-01,Regioes com receita acima de limiar,12.37,0.47,11.54,12.95,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",having,full_scan,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),HAV-02,Produtos com mais de 100 vendas,17.81,0.8,16.62,18.81,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",having,full_scan,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),HAV-03,Clientes com ticket medio elevado,33.82,1.27,31.71,36.16,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",having,full_scan,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),HAV-04,Categorias populares por mes,14.9,0.68,14.18,16.12,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",ordenacao,full_scan,pesada,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),ORD-01,Top 100 transacoes por valor (scan completo),17.22,1.47,15.36,19.82,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",ordenacao,full_scan,pesada,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),ORD-02,Transacoes ordenadas por data e valor,22.63,1.31,20.27,24.24,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",ordenacao,skippable,pesada,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),ORD-03,Menores valores numa categoria,21.03,1.13,19.63,23.73,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",janela,full_scan,pesada,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),WIN-01,Ranking de produtos por receita dentro de cada regiao,48.18,2.25,45.08,52.78,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",janela,full_scan,pesada,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),WIN-02,Receita acumulada por mes (running total),11.82,0.47,11.33,13.08,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",janela,skippable,pesada,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),WIN-03,Percentil de valor por categoria,25.85,1.26,24.36,28.0,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),REV-01,Pesquisa keyword 'defeito' no texto,10.06,0.41,9.47,10.9,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),REV-02,Pesquisa keyword 'rapida' (entrega),9.72,0.34,9.1,10.33,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),REV-03,Pesquisa keyword 'satisfeito' (positivo),9.72,0.41,9.14,10.43,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),REV-04,Pesquisa keyword 'recomendo' por produto,9.5,0.32,8.83,9.8,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),REV-05,Pesquisa multi-keyword (preco ou caro),9.69,0.24,9.31,10.15,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),REV-06,Reviews que NAO mencionam keyword,9.09,0.45,8.47,10.26,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),REV-07,Reviews com titulo preenchido (campo esparso),8.84,0.44,8.27,9.84,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),REV-08,Keyword com filtro temporal,10.51,2.82,8.93,18.14,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),STR-01,Eventos por canal,8.92,0.18,8.66,9.29,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),STR-02,Late arrivals (eventos atrasados),8.21,0.28,7.79,8.61,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),STR-03,Valor medio por canal mobile,11.17,0.31,10.66,11.68,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P1_Range,P1_Range,Range manual (ano/mes),SemIndex,Sem indexacao (escrita Parquet simples),STR-04,Late arrivals por regiao,9.33,0.26,8.88,9.79,10,36,36,0.0,49.58,1.63,0.1671,1.53,36
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),AGG-01,Receita total por regiao,9.62,0.62,9.0,11.32,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),AGG-02,Ticket medio por categoria,10.06,0.24,9.71,10.45,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),AGG-03,Volume de vendas por mes,8.54,0.33,8.05,9.25,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),AGG-04,Distribuicao por estado de transacao,9.19,0.44,8.64,10.02,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),AGG-05,Metodos de pagamento mais usados,6.88,0.22,6.57,7.26,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),AGG-06,Receita por regiao e categoria (cubo 2D),13.62,0.38,13.22,14.42,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),AGG-07,Top 10 produtos por receita,14.51,0.44,13.92,15.52,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),AGG-08,Numero de transacoes por cliente (top 20),26.78,0.51,26.14,27.97,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),LKP-01,Lookup de cliente especifico,17.22,0.71,16.35,18.61,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),LKP-02,Lookup de produto especifico,39.58,0.85,38.19,40.83,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),LKP-03,Transacoes de cliente canceladas,14.96,0.84,14.09,16.93,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),LKP-04,Lookup de transacao por ID,13.86,0.52,13.17,14.83,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),LKP-05,Multiplos produtos (lista de IDs),8.88,0.4,8.15,9.47,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),LKP-06,Cliente numa regiao especifica,13.77,0.91,12.03,15.69,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",range,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),RNG-01,Transacoes de valor alto (>500),9.57,0.72,8.58,10.89,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",range,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),RNG-02,Transacoes de valor medio (100-500),9.52,0.7,8.64,11.29,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",range,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),RNG-03,Transacoes de valor muito alto (>1000),8.94,0.49,8.18,10.02,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",range,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),RNG-04,Quantidade elevada (>3 unidades),8.15,0.2,7.95,8.64,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",range,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),RNG-05,Transacoes com desconto significativo (>=15%),7.82,0.43,7.3,8.69,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",range,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),RNG-06,Valor alto numa categoria especifica,8.98,0.45,8.27,9.9,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-01,Ano + regiao,5.96,0.32,5.49,6.55,10,5,14,65.1,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-02,Mes + categoria,5.83,0.24,5.38,6.09,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-03,Regiao + estado + categoria (3D),7.56,0.2,7.32,7.9,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-04,Estado + metodo pagamento,7.11,0.31,6.7,7.65,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-05,Categoria + estado,6.82,0.21,6.54,7.16,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-06,Ano + categoria + valor,6.89,0.43,6.06,7.37,10,5,14,60.3,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-07,Regiao + metodo pagamento (cruzamento comportamento),12.58,0.36,12.17,13.32,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-08,Trimestre + regiao + estado,7.44,0.3,7.01,7.93,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),TMP-01,Pico de vendas (Nov/Dez),6.41,0.25,6.05,6.74,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),TMP-02,Mes especifico (Janeiro),5.66,0.27,5.26,6.24,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),TMP-03,Ano completo (2023),6.44,0.4,6.04,7.22,10,5,14,65.1,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),TMP-04,Comparacao Q4 multi-ano,7.11,0.24,6.73,7.5,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),TMP-05,Primeiro semestre 2024,5.99,0.26,5.63,6.49,10,5,14,60.3,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",temporal,full_scan,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),TMP-06,Evolucao anual de receita,7.68,0.24,7.34,8.21,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",texto,full_scan,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),TXT-01,Eventos por fonte de origem,6.85,0.2,6.52,7.1,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",texto,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),TXT-02,Apenas eventos de streaming,6.76,0.27,6.34,7.36,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",texto,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),TXT-03,Apenas reviews (nao estruturado),7.02,0.39,6.32,7.76,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",texto,full_scan,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),TXT-04,Comparacao volume por fonte,9.31,0.36,8.63,9.88,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",texto,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),TXT-05,Batch vs streaming numa regiao,8.29,0.4,7.75,8.92,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",texto,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),TXT-06,Registos sem cliente (reviews anonimos),9.17,0.53,8.45,10.01,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",having,full_scan,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),HAV-01,Regioes com receita acima de limiar,9.81,0.32,9.31,10.33,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",having,full_scan,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),HAV-02,Produtos com mais de 100 vendas,14.47,0.43,13.64,14.99,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",having,full_scan,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),HAV-03,Clientes com ticket medio elevado,30.01,0.75,28.94,31.34,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",having,full_scan,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),HAV-04,Categorias populares por mes,12.39,0.43,11.6,13.04,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",ordenacao,full_scan,pesada,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),ORD-01,Top 100 transacoes por valor (scan completo),13.94,0.33,13.46,14.51,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",ordenacao,full_scan,pesada,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),ORD-02,Transacoes ordenadas por data e valor,20.25,0.62,19.44,21.25,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",ordenacao,skippable,pesada,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),ORD-03,Menores valores numa categoria,19.61,0.78,17.68,20.36,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",janela,full_scan,pesada,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),WIN-01,Ranking de produtos por receita dentro de cada regiao,44.17,0.83,42.66,45.89,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",janela,full_scan,pesada,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),WIN-02,Receita acumulada por mes (running total),10.49,0.82,9.44,11.89,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",janela,skippable,pesada,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),WIN-03,Percentil de valor por categoria,23.6,1.5,21.76,26.95,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),REV-01,Pesquisa keyword 'defeito' no texto,6.36,0.35,5.87,6.9,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),REV-02,Pesquisa keyword 'rapida' (entrega),6.12,0.22,5.67,6.4,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),REV-03,Pesquisa keyword 'satisfeito' (positivo),6.41,0.33,5.88,6.86,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),REV-04,Pesquisa keyword 'recomendo' por produto,6.55,0.35,6.04,7.02,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),REV-05,Pesquisa multi-keyword (preco ou caro),6.67,0.48,6.24,7.99,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),REV-06,Reviews que NAO mencionam keyword,6.26,0.23,5.95,6.6,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),REV-07,Reviews com titulo preenchido (campo esparso),6.67,0.46,6.2,7.73,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),REV-08,Keyword com filtro temporal,6.72,0.23,6.39,7.06,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),STR-01,Eventos por canal,6.99,0.37,6.33,7.85,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),STR-02,Late arrivals (eventos atrasados),6.04,0.55,5.38,7.1,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),STR-03,Valor medio por canal mobile,8.5,0.4,7.64,9.13,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P2_Quantis,P2_Quantis,Equi-depth (quantis) — Piatetsky-Shapiro & Connell,SemIndex,Sem indexacao (escrita Parquet simples),STR-04,Late arrivals por regiao,7.09,0.3,6.56,7.62,10,14,14,0.0,51.32,1.82,0.3681,207.13,14
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),AGG-01,Receita total por regiao,6.84,0.41,6.2,7.4,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),AGG-02,Ticket medio por categoria,7.42,0.32,6.9,7.98,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),AGG-03,Volume de vendas por mes,6.87,0.36,6.19,7.44,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),AGG-04,Distribuicao por estado de transacao,5.08,0.47,4.42,6.06,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),AGG-05,Metodos de pagamento mais usados,4.79,0.25,4.54,5.3,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),AGG-06,Receita por regiao e categoria (cubo 2D),10.19,0.55,9.64,11.51,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),AGG-07,Top 10 produtos por receita,11.35,0.36,10.89,11.99,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),AGG-08,Numero de transacoes por cliente (top 20),23.59,0.45,22.84,24.5,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),LKP-01,Lookup de cliente especifico,15.48,0.56,14.88,16.6,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),LKP-02,Lookup de produto especifico,33.09,0.87,31.78,34.49,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),LKP-03,Transacoes de cliente canceladas,9.27,0.86,8.36,11.16,10,2,6,91.8,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),LKP-04,Lookup de transacao por ID,7.63,0.47,6.96,8.33,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),LKP-05,Multiplos produtos (lista de IDs),5.9,0.37,5.35,6.53,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),LKP-06,Cliente numa regiao especifica,10.33,0.6,9.37,11.59,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",range,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),RNG-01,Transacoes de valor alto (>500),6.45,0.38,5.96,7.23,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",range,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),RNG-02,Transacoes de valor medio (100-500),6.57,0.35,6.1,7.23,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",range,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),RNG-03,Transacoes de valor muito alto (>1000),6.0,0.4,5.31,6.71,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",range,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),RNG-04,Quantidade elevada (>3 unidades),6.01,0.42,5.08,6.82,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",range,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),RNG-05,Transacoes com desconto significativo (>=15%),5.69,0.32,5.23,6.26,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",range,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),RNG-06,Valor alto numa categoria especifica,6.8,0.3,6.28,7.24,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-01,Ano + regiao,6.57,0.32,5.95,6.99,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-02,Mes + categoria,5.04,0.32,4.39,5.63,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-03,Regiao + estado + categoria (3D),5.04,0.35,4.41,5.53,10,2,6,12.4,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-04,Estado + metodo pagamento,4.16,0.26,3.9,4.72,10,2,6,12.4,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-05,Categoria + estado,4.12,0.36,3.72,4.92,10,2,6,12.4,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-06,Ano + categoria + valor,7.22,0.28,6.85,7.7,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-07,Regiao + metodo pagamento (cruzamento comportamento),9.24,0.37,8.64,9.73,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-08,Trimestre + regiao + estado,5.78,0.36,5.08,6.17,10,2,6,12.4,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),TMP-01,Pico de vendas (Nov/Dez),5.74,0.51,5.16,6.52,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),TMP-02,Mes especifico (Janeiro),3.98,0.25,3.58,4.35,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),TMP-03,Ano completo (2023),5.23,0.42,4.49,5.85,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),TMP-04,Comparacao Q4 multi-ano,7.32,0.37,6.7,7.91,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),TMP-05,Primeiro semestre 2024,6.94,0.52,6.23,7.86,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",temporal,full_scan,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),TMP-06,Evolucao anual de receita,6.07,0.27,5.77,6.56,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",texto,full_scan,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),TXT-01,Eventos por fonte de origem,3.17,0.29,2.83,3.7,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",texto,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),TXT-02,Apenas eventos de streaming,4.05,0.19,3.7,4.39,10,3,6,88.7,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",texto,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),TXT-03,Apenas reviews (nao estruturado),2.55,0.26,2.24,3.12,10,1,6,100.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",texto,full_scan,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),TXT-04,Comparacao volume por fonte,4.88,0.28,4.52,5.35,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",texto,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),TXT-05,Batch vs streaming numa regiao,4.62,0.38,4.03,5.13,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",texto,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),TXT-06,Registos sem cliente (reviews anonimos),2.41,0.23,2.03,2.78,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",having,full_scan,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),HAV-01,Regioes com receita acima de limiar,7.07,0.53,6.03,8.0,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",having,full_scan,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),HAV-02,Produtos com mais de 100 vendas,11.63,0.42,10.99,12.38,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",having,full_scan,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),HAV-03,Clientes com ticket medio elevado,28.91,1.52,26.79,31.1,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",having,full_scan,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),HAV-04,Categorias populares por mes,10.17,0.85,9.24,12.49,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",ordenacao,full_scan,pesada,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),ORD-01,Top 100 transacoes por valor (scan completo),10.75,0.58,9.79,11.7,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",ordenacao,full_scan,pesada,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),ORD-02,Transacoes ordenadas por data e valor,17.83,0.49,17.19,19.0,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",ordenacao,skippable,pesada,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),ORD-03,Menores valores numa categoria,15.68,2.71,14.08,23.68,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",janela,full_scan,pesada,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),WIN-01,Ranking de produtos por receita dentro de cada regiao,33.86,0.95,32.11,35.84,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",janela,full_scan,pesada,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),WIN-02,Receita acumulada por mes (running total),9.47,0.49,8.88,10.57,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",janela,skippable,pesada,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),WIN-03,Percentil de valor por categoria,23.21,0.62,22.37,24.22,10,6,6,0.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),REV-01,Pesquisa keyword 'defeito' no texto,2.76,0.43,2.2,3.57,10,1,6,100.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),REV-02,Pesquisa keyword 'rapida' (entrega),2.52,0.31,2.14,2.97,10,1,6,100.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),REV-03,Pesquisa keyword 'satisfeito' (positivo),2.75,0.32,2.23,3.22,10,1,6,100.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),REV-04,Pesquisa keyword 'recomendo' por produto,2.69,0.23,2.25,2.99,10,1,6,100.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),REV-05,Pesquisa multi-keyword (preco ou caro),2.37,0.18,2.19,2.72,10,1,6,100.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),REV-06,Reviews que NAO mencionam keyword,2.52,0.19,2.24,2.84,10,1,6,100.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),REV-07,Reviews com titulo preenchido (campo esparso),2.65,0.25,2.22,3.0,10,1,6,100.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),REV-08,Keyword com filtro temporal,2.71,0.32,2.31,3.28,10,1,6,100.0,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),STR-01,Eventos por canal,3.95,0.33,3.36,4.51,10,3,6,88.7,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),STR-02,Late arrivals (eventos atrasados),2.95,0.19,2.67,3.21,10,3,6,88.7,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),STR-03,Valor medio por canal mobile,5.3,0.43,4.59,5.88,10,3,6,88.7,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P3_Gini,P3_Gini,Gini Impurity — data-driven,SemIndex,Sem indexacao (escrita Parquet simples),STR-04,Late arrivals por regiao,4.05,0.47,3.47,4.74,10,3,6,88.7,48.07,6.66,1.654,151.21,6
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),AGG-01,Receita total por regiao,9.75,0.34,9.22,10.34,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),AGG-02,Ticket medio por categoria,9.99,0.3,9.6,10.67,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),AGG-03,Volume de vendas por mes,8.88,0.34,8.17,9.34,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),AGG-04,Distribuicao por estado de transacao,9.62,0.25,9.3,10.21,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),AGG-05,Metodos de pagamento mais usados,7.51,0.26,6.85,7.77,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),AGG-06,Receita por regiao e categoria (cubo 2D),13.74,0.42,13.19,14.61,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),AGG-07,Top 10 produtos por receita,14.87,0.39,14.29,15.41,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),AGG-08,Numero de transacoes por cliente (top 20),27.05,0.44,26.07,27.58,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),LKP-01,Lookup de cliente especifico,18.75,0.75,17.93,20.47,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),LKP-02,Lookup de produto especifico,40.6,1.28,38.35,42.57,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),LKP-03,Transacoes de cliente canceladas,14.5,0.76,12.95,15.91,10,21,24,10.3,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),LKP-04,Lookup de transacao por ID,13.52,0.47,12.78,14.39,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),LKP-05,Multiplos produtos (lista de IDs),9.84,0.62,8.91,11.0,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),LKP-06,Cliente numa regiao especifica,13.75,0.42,13.03,14.47,10,13,24,42.5,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",range,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),RNG-01,Transacoes de valor alto (>500),9.63,0.63,8.72,11.17,10,21,24,10.3,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",range,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),RNG-02,Transacoes de valor medio (100-500),8.06,0.43,7.42,8.91,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",range,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),RNG-03,Transacoes de valor muito alto (>1000),9.47,0.68,8.56,10.87,10,21,24,10.3,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",range,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),RNG-04,Quantidade elevada (>3 unidades),8.24,0.53,7.33,9.15,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",range,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),RNG-05,Transacoes com desconto significativo (>=15%),7.93,0.34,7.56,8.71,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",range,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),RNG-06,Valor alto numa categoria especifica,9.09,0.32,8.56,9.62,10,21,24,10.3,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-01,Ano + regiao,6.71,0.36,6.19,7.39,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-02,Mes + categoria,6.79,0.32,6.36,7.34,10,14,24,40.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-03,Regiao + estado + categoria (3D),7.78,0.32,7.19,8.46,10,21,24,10.3,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-04,Estado + metodo pagamento,9.18,3.12,7.36,17.78,10,21,24,10.3,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-05,Categoria + estado,7.23,0.17,6.97,7.44,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-06,Ano + categoria + valor,7.16,0.26,6.8,7.71,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-07,Regiao + metodo pagamento (cruzamento comportamento),12.97,0.64,12.22,14.28,10,15,24,33.6,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-08,Trimestre + regiao + estado,9.07,0.49,8.11,9.96,10,21,24,10.3,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),TMP-01,Pico de vendas (Nov/Dez),8.58,1.14,7.57,10.82,10,10,24,56.1,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),TMP-02,Mes especifico (Janeiro),7.4,0.35,6.99,8.08,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),TMP-03,Ano completo (2023),8.18,0.75,7.44,9.61,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),TMP-04,Comparacao Q4 multi-ano,9.46,0.71,8.76,11.38,10,10,24,56.1,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),TMP-05,Primeiro semestre 2024,7.14,0.47,6.49,7.98,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",temporal,full_scan,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),TMP-06,Evolucao anual de receita,8.07,0.31,7.58,8.49,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",texto,full_scan,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),TXT-01,Eventos por fonte de origem,7.73,0.63,6.9,8.85,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",texto,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),TXT-02,Apenas eventos de streaming,7.06,0.39,6.41,7.72,10,9,24,58.8,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",texto,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),TXT-03,Apenas reviews (nao estruturado),7.34,0.51,6.66,8.15,10,12,24,48.5,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",texto,full_scan,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),TXT-04,Comparacao volume por fonte,9.83,0.48,9.11,10.71,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",texto,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),TXT-05,Batch vs streaming numa regiao,8.75,0.3,8.25,9.21,10,21,24,10.3,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",texto,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),TXT-06,Registos sem cliente (reviews anonimos),9.6,0.52,8.9,10.56,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",having,full_scan,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),HAV-01,Regioes com receita acima de limiar,10.82,0.39,10.32,11.69,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",having,full_scan,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),HAV-02,Produtos com mais de 100 vendas,15.57,0.85,14.17,17.38,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",having,full_scan,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),HAV-03,Clientes com ticket medio elevado,30.27,0.84,29.4,32.28,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",having,full_scan,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),HAV-04,Categorias populares por mes,12.77,0.28,12.38,13.4,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",ordenacao,full_scan,pesada,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),ORD-01,Top 100 transacoes por valor (scan completo),14.55,0.86,13.53,16.29,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",ordenacao,full_scan,pesada,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),ORD-02,Transacoes ordenadas por data e valor,18.84,0.5,18.25,19.71,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",ordenacao,skippable,pesada,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),ORD-03,Menores valores numa categoria,15.2,0.48,14.1,15.84,10,13,24,42.7,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",janela,full_scan,pesada,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),WIN-01,Ranking de produtos por receita dentro de cada regiao,42.34,0.96,41.07,44.18,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",janela,full_scan,pesada,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),WIN-02,Receita acumulada por mes (running total),12.3,0.45,11.49,12.96,10,24,24,0.0,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",janela,skippable,pesada,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),WIN-03,Percentil de valor por categoria,26.02,0.56,25.38,27.52,10,20,24,16.1,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),REV-01,Pesquisa keyword 'defeito' no texto,7.5,0.44,6.95,8.34,10,12,24,48.5,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),REV-02,Pesquisa keyword 'rapida' (entrega),7.27,0.27,6.9,7.59,10,12,24,48.5,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),REV-03,Pesquisa keyword 'satisfeito' (positivo),7.25,0.31,6.69,7.72,10,12,24,48.5,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),REV-04,Pesquisa keyword 'recomendo' por produto,7.5,0.35,6.74,7.85,10,12,24,48.5,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),REV-05,Pesquisa multi-keyword (preco ou caro),8.33,0.44,7.77,9.31,10,12,24,48.5,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),REV-06,Reviews que NAO mencionam keyword,7.37,0.4,6.79,8.05,10,12,24,48.5,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),REV-07,Reviews com titulo preenchido (campo esparso),7.24,0.49,6.52,7.94,10,12,24,48.5,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),REV-08,Keyword com filtro temporal,7.93,0.52,7.11,8.94,10,12,24,48.5,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),STR-01,Eventos por canal,7.06,0.28,6.62,7.45,10,9,24,58.8,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),STR-02,Late arrivals (eventos atrasados),6.22,0.26,5.85,6.68,10,9,24,58.8,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),STR-03,Valor medio por canal mobile,8.71,0.41,7.93,9.52,10,9,24,58.8,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P4_SOP,P4_SOP,SOP — workload-driven,SemIndex,Sem indexacao (escrita Parquet simples),STR-04,Late arrivals por regiao,7.48,0.27,7.0,7.89,10,9,24,58.8,53.3,57.01,0.9051,20.45,24
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),AGG-01,Receita total por regiao,7.02,0.28,6.64,7.43,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),AGG-02,Ticket medio por categoria,7.39,0.34,6.89,7.91,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),AGG-03,Volume de vendas por mes,6.64,0.28,6.2,7.01,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),AGG-04,Distribuicao por estado de transacao,7.16,0.21,6.67,7.38,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),AGG-05,Metodos de pagamento mais usados,5.13,0.46,4.24,6.08,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),AGG-06,Receita por regiao e categoria (cubo 2D),13.16,3.44,11.37,23.33,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),AGG-07,Top 10 produtos por receita,11.62,0.49,11.01,12.75,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),AGG-08,Numero de transacoes por cliente (top 20),24.33,0.48,23.6,25.12,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),LKP-01,Lookup de cliente especifico,16.78,0.39,16.29,17.39,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),LKP-02,Lookup de produto especifico,41.33,1.01,39.84,43.67,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),LKP-03,Transacoes de cliente canceladas,12.64,1.05,10.73,14.75,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),LKP-04,Lookup de transacao por ID,10.25,0.57,9.54,11.3,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),LKP-05,Multiplos produtos (lista de IDs),6.34,0.43,5.62,7.27,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),LKP-06,Cliente numa regiao especifica,9.77,0.48,9.19,10.62,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",range,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),RNG-01,Transacoes de valor alto (>500),6.42,0.21,6.07,6.73,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",range,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),RNG-02,Transacoes de valor medio (100-500),6.5,0.46,5.95,7.56,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",range,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),RNG-03,Transacoes de valor muito alto (>1000),5.93,0.29,5.54,6.48,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",range,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),RNG-04,Quantidade elevada (>3 unidades),6.09,0.27,5.66,6.4,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",range,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),RNG-05,Transacoes com desconto significativo (>=15%),5.9,0.17,5.6,6.13,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",range,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),RNG-06,Valor alto numa categoria especifica,6.89,0.2,6.47,7.16,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-01,Ano + regiao,4.3,0.35,3.78,4.9,10,1,3,64.9,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-02,Mes + categoria,5.13,0.3,4.64,5.69,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-03,Regiao + estado + categoria (3D),6.23,0.32,5.73,6.66,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-04,Estado + metodo pagamento,5.35,0.41,4.86,6.16,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-05,Categoria + estado,5.12,0.29,4.64,5.49,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-06,Ano + categoria + valor,5.1,0.28,4.6,5.45,10,1,3,59.9,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-07,Regiao + metodo pagamento (cruzamento comportamento),10.47,0.43,9.61,11.17,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-08,Trimestre + regiao + estado,7.27,0.23,6.99,7.68,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),TMP-01,Pico de vendas (Nov/Dez),5.81,0.27,5.4,6.25,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),TMP-02,Mes especifico (Janeiro),3.99,0.3,3.55,4.39,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),TMP-03,Ano completo (2023),4.2,0.3,3.8,4.85,10,1,3,64.9,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),TMP-04,Comparacao Q4 multi-ano,6.45,0.32,6.06,6.93,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),TMP-05,Primeiro semestre 2024,4.42,0.28,4.05,4.91,10,1,3,59.9,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",temporal,full_scan,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),TMP-06,Evolucao anual de receita,5.6,0.33,5.07,6.08,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",texto,full_scan,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),TXT-01,Eventos por fonte de origem,4.44,0.27,4.02,5.07,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",texto,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),TXT-02,Apenas eventos de streaming,4.02,0.34,3.58,4.6,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",texto,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),TXT-03,Apenas reviews (nao estruturado),4.88,0.4,4.43,5.55,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",texto,full_scan,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),TXT-04,Comparacao volume por fonte,6.93,0.15,6.77,7.24,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",texto,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),TXT-05,Batch vs streaming numa regiao,6.46,0.27,6.04,6.9,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",texto,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),TXT-06,Registos sem cliente (reviews anonimos),6.75,0.28,6.2,7.16,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",having,full_scan,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),HAV-01,Regioes com receita acima de limiar,7.57,0.7,6.8,8.96,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",having,full_scan,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),HAV-02,Produtos com mais de 100 vendas,11.63,0.39,10.85,12.35,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",having,full_scan,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),HAV-03,Clientes com ticket medio elevado,27.82,0.79,26.81,29.08,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",having,full_scan,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),HAV-04,Categorias populares por mes,10.09,0.67,9.13,11.27,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",ordenacao,full_scan,pesada,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),ORD-01,Top 100 transacoes por valor (scan completo),14.35,4.81,11.66,28.63,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",ordenacao,full_scan,pesada,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),ORD-02,Transacoes ordenadas por data e valor,19.37,0.39,18.9,20.02,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",ordenacao,skippable,pesada,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),ORD-03,Menores valores numa categoria,16.11,0.52,15.24,16.69,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",janela,full_scan,pesada,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),WIN-01,Ranking de produtos por receita dentro de cada regiao,40.32,0.77,38.99,41.52,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",janela,full_scan,pesada,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),WIN-02,Receita acumulada por mes (running total),8.26,0.48,7.58,9.21,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",janela,skippable,pesada,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),WIN-03,Percentil de valor por categoria,22.49,1.65,19.2,25.11,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),REV-01,Pesquisa keyword 'defeito' no texto,4.79,0.27,4.33,5.2,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),REV-02,Pesquisa keyword 'rapida' (entrega),4.68,0.24,4.34,5.02,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),REV-03,Pesquisa keyword 'satisfeito' (positivo),4.72,0.29,4.29,5.12,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),REV-04,Pesquisa keyword 'recomendo' por produto,4.67,0.33,4.12,5.16,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),REV-05,Pesquisa multi-keyword (preco ou caro),5.25,0.29,4.71,5.8,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),REV-06,Reviews que NAO mencionam keyword,4.64,0.3,3.96,5.14,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),REV-07,Reviews com titulo preenchido (campo esparso),4.37,0.35,3.8,4.93,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),REV-08,Keyword com filtro temporal,5.38,0.29,4.92,5.92,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),STR-01,Eventos por canal,4.43,0.24,4.11,4.84,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),STR-02,Late arrivals (eventos atrasados),3.58,0.24,2.96,3.83,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),STR-03,Valor medio por canal mobile,5.68,0.5,4.88,6.77,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P5_Zorder,P5_Zorder,Z-order — multi-dimensional,SemIndex,Sem indexacao (escrita Parquet simples),STR-04,Late arrivals por regiao,4.91,0.31,4.52,5.43,10,3,3,0.0,54.18,8.17,0.1919,1.62,3
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),AGG-01,Receita total por regiao,6.73,0.68,6.06,8.19,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),AGG-02,Ticket medio por categoria,6.66,0.42,6.02,7.33,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),AGG-03,Volume de vendas por mes,6.08,0.32,5.61,6.72,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),AGG-04,Distribuicao por estado de transacao,6.53,0.21,6.1,6.8,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),AGG-05,Metodos de pagamento mais usados,4.55,0.3,4.13,5.02,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),AGG-06,Receita por regiao e categoria (cubo 2D),11.11,0.27,10.69,11.5,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),AGG-07,Top 10 produtos por receita,11.62,0.29,11.14,12.15,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),AGG-08,Numero de transacoes por cliente (top 20),23.79,0.65,22.78,25.07,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),LKP-01,Lookup de cliente especifico,15.56,0.48,14.93,16.66,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),LKP-02,Lookup de produto especifico,39.5,0.88,38.01,40.81,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),LKP-03,Transacoes de cliente canceladas,10.89,0.77,9.96,12.39,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),LKP-04,Lookup de transacao por ID,8.37,0.38,7.55,8.99,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),LKP-05,Multiplos produtos (lista de IDs),7.36,2.21,5.89,13.72,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),LKP-06,Cliente numa regiao especifica,9.87,0.68,8.92,11.33,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",range,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),RNG-01,Transacoes de valor alto (>500),6.1,0.35,5.54,6.58,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",range,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),RNG-02,Transacoes de valor medio (100-500),6.04,0.33,5.32,6.59,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",range,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),RNG-03,Transacoes de valor muito alto (>1000),5.77,0.39,5.01,6.5,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",range,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),RNG-04,Quantidade elevada (>3 unidades),5.66,0.46,4.95,6.68,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",range,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),RNG-05,Transacoes com desconto significativo (>=15%),5.18,0.35,4.7,5.94,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",range,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),RNG-06,Valor alto numa categoria especifica,6.52,0.32,6.09,7.26,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-01,Ano + regiao,4.21,0.31,3.62,4.69,10,1,3,65.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-02,Mes + categoria,4.84,0.37,4.23,5.63,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-03,Regiao + estado + categoria (3D),5.23,0.25,4.72,5.64,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-04,Estado + metodo pagamento,4.76,0.33,4.28,5.21,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-05,Categoria + estado,4.56,0.23,4.26,4.99,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-06,Ano + categoria + valor,4.74,0.26,4.36,5.22,10,1,3,60.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-07,Regiao + metodo pagamento (cruzamento comportamento),9.66,0.38,8.91,10.24,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-08,Trimestre + regiao + estado,6.42,0.37,5.92,6.96,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),TMP-01,Pico de vendas (Nov/Dez),5.76,0.32,5.14,6.23,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),TMP-02,Mes especifico (Janeiro),3.74,0.3,3.23,4.32,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),TMP-03,Ano completo (2023),4.29,0.48,3.5,5.23,10,1,3,65.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),TMP-04,Comparacao Q4 multi-ano,6.32,0.37,5.88,7.15,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),TMP-05,Primeiro semestre 2024,4.32,0.19,3.96,4.57,10,1,3,60.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",temporal,full_scan,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),TMP-06,Evolucao anual de receita,5.33,0.47,4.65,6.27,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",texto,full_scan,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),TXT-01,Eventos por fonte de origem,4.51,0.42,3.81,5.05,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",texto,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),TXT-02,Apenas eventos de streaming,4.01,0.29,3.4,4.39,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",texto,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),TXT-03,Apenas reviews (nao estruturado),4.2,0.28,3.83,4.72,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",texto,full_scan,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),TXT-04,Comparacao volume por fonte,6.8,0.48,6.19,7.55,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",texto,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),TXT-05,Batch vs streaming numa regiao,5.9,0.37,5.31,6.42,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",texto,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),TXT-06,Registos sem cliente (reviews anonimos),7.21,2.42,5.37,12.82,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",having,full_scan,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),HAV-01,Regioes com receita acima de limiar,7.63,0.42,7.02,8.33,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",having,full_scan,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),HAV-02,Produtos com mais de 100 vendas,12.29,0.36,11.7,12.88,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",having,full_scan,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),HAV-03,Clientes com ticket medio elevado,26.88,0.72,26.21,28.67,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",having,full_scan,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),HAV-04,Categorias populares por mes,10.83,0.57,10.11,12.1,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",ordenacao,full_scan,pesada,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),ORD-01,Top 100 transacoes por valor (scan completo),12.51,0.41,12.05,13.31,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",ordenacao,full_scan,pesada,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),ORD-02,Transacoes ordenadas por data e valor,19.35,0.65,18.66,20.8,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",ordenacao,skippable,pesada,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),ORD-03,Menores valores numa categoria,15.89,0.78,15.0,17.49,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",janela,full_scan,pesada,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),WIN-01,Ranking de produtos por receita dentro de cada regiao,39.34,1.15,37.98,42.15,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",janela,full_scan,pesada,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),WIN-02,Receita acumulada por mes (running total),8.68,0.32,8.13,9.22,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",janela,skippable,pesada,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),WIN-03,Percentil de valor por categoria,22.27,0.64,20.76,23.14,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),REV-01,Pesquisa keyword 'defeito' no texto,4.93,0.39,4.36,5.65,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),REV-02,Pesquisa keyword 'rapida' (entrega),4.98,0.33,4.33,5.45,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),REV-03,Pesquisa keyword 'satisfeito' (positivo),4.26,0.25,3.9,4.63,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),REV-04,Pesquisa keyword 'recomendo' por produto,4.44,0.26,3.89,4.78,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),REV-05,Pesquisa multi-keyword (preco ou caro),5.44,0.5,4.84,6.64,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),REV-06,Reviews que NAO mencionam keyword,4.6,0.31,4.0,5.27,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),REV-07,Reviews com titulo preenchido (campo esparso),4.28,0.19,3.95,4.59,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),REV-08,Keyword com filtro temporal,4.86,0.32,4.38,5.35,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),STR-01,Eventos por canal,4.27,0.47,3.59,5.39,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),STR-02,Late arrivals (eventos atrasados),3.33,0.3,2.76,3.81,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),STR-03,Valor medio por canal mobile,5.33,0.31,4.73,5.78,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P6_Hilbert,P6_Hilbert,Hilbert curve — HCIndex,SemIndex,Sem indexacao (escrita Parquet simples),STR-04,Late arrivals por regiao,4.51,0.15,4.31,4.69,10,3,3,0.0,52.93,9.04,0.1871,1.6,3
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),AGG-01,Receita total por regiao,8.62,0.22,8.34,8.95,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),AGG-02,Ticket medio por categoria,12.01,3.63,9.77,21.15,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),AGG-03,Volume de vendas por mes,10.43,0.26,9.97,10.85,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),AGG-04,Distribuicao por estado de transacao,10.67,0.28,10.04,11.06,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),AGG-05,Metodos de pagamento mais usados,8.25,0.36,7.5,8.65,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),AGG-06,Receita por regiao e categoria (cubo 2D),13.79,0.59,12.88,15.12,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),AGG-07,Top 10 produtos por receita,15.98,0.54,14.94,16.67,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),AGG-08,Numero de transacoes por cliente (top 20),28.64,0.91,27.02,30.68,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),LKP-01,Lookup de cliente especifico,19.61,0.67,18.56,20.84,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),LKP-02,Lookup de produto especifico,40.05,1.18,38.91,42.74,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),LKP-03,Transacoes de cliente canceladas,16.09,0.5,15.36,16.93,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),LKP-04,Lookup de transacao por ID,12.93,0.52,12.34,14.03,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),LKP-05,Multiplos produtos (lista de IDs),10.52,0.54,9.85,11.82,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),LKP-06,Cliente numa regiao especifica,11.97,0.58,10.95,13.17,10,3,30,76.3,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",range,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),RNG-01,Transacoes de valor alto (>500),9.91,0.47,9.45,10.9,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",range,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),RNG-02,Transacoes de valor medio (100-500),10.14,0.31,9.61,10.55,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",range,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),RNG-03,Transacoes de valor muito alto (>1000),9.97,0.72,9.26,11.55,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",range,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),RNG-04,Quantidade elevada (>3 unidades),9.02,0.44,8.52,9.79,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",range,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),RNG-05,Transacoes com desconto significativo (>=15%),8.43,0.31,7.85,8.95,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",range,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),RNG-06,Valor alto numa categoria especifica,10.61,0.37,9.82,11.17,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-01,Ano + regiao,7.26,0.29,6.65,7.72,10,3,30,76.3,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-02,Mes + categoria,8.67,0.43,8.11,9.47,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-03,Regiao + estado + categoria (3D),6.91,0.34,6.3,7.58,10,3,30,71.8,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-04,Estado + metodo pagamento,8.55,0.44,8.02,9.59,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-05,Categoria + estado,8.52,0.51,8.04,9.73,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-06,Ano + categoria + valor,10.41,0.27,9.96,10.99,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-07,Regiao + metodo pagamento (cruzamento comportamento),9.07,0.29,8.71,9.71,10,6,30,48.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-08,Trimestre + regiao + estado,6.98,0.35,6.52,7.48,10,3,30,71.8,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),TMP-01,Pico de vendas (Nov/Dez),9.49,0.6,9.07,11.14,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),TMP-02,Mes especifico (Janeiro),7.5,0.41,6.74,8.37,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),TMP-03,Ano completo (2023),9.8,2.63,8.09,16.95,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),TMP-04,Comparacao Q4 multi-ano,11.03,0.37,10.52,11.61,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),TMP-05,Primeiro semestre 2024,10.7,0.3,10.25,11.17,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",temporal,full_scan,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),TMP-06,Evolucao anual de receita,9.4,0.12,9.22,9.61,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",texto,full_scan,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),TXT-01,Eventos por fonte de origem,6.89,0.49,6.4,8.3,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",texto,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),TXT-02,Apenas eventos de streaming,6.23,0.25,5.87,6.64,10,10,30,89.1,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",texto,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),TXT-03,Apenas reviews (nao estruturado),7.09,0.28,6.52,7.54,10,10,30,93.7,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",texto,full_scan,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),TXT-04,Comparacao volume por fonte,8.51,0.34,8.07,9.02,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",texto,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),TXT-05,Batch vs streaming numa regiao,6.21,0.3,5.73,6.75,10,2,30,72.4,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",texto,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),TXT-06,Registos sem cliente (reviews anonimos),10.35,0.59,9.65,11.57,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",having,full_scan,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),HAV-01,Regioes com receita acima de limiar,9.17,0.4,8.32,9.79,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",having,full_scan,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),HAV-02,Produtos com mais de 100 vendas,15.89,0.52,14.98,16.9,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",having,full_scan,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),HAV-03,Clientes com ticket medio elevado,31.56,0.6,30.58,32.59,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",having,full_scan,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),HAV-04,Categorias populares por mes,13.65,0.6,12.98,14.94,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",ordenacao,full_scan,pesada,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),ORD-01,Top 100 transacoes por valor (scan completo),15.62,0.73,14.57,16.84,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",ordenacao,full_scan,pesada,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),ORD-02,Transacoes ordenadas por data e valor,24.37,0.63,23.37,25.14,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",ordenacao,skippable,pesada,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),ORD-03,Menores valores numa categoria,19.63,0.68,18.55,20.61,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",janela,full_scan,pesada,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),WIN-01,Ranking de produtos por receita dentro de cada regiao,32.77,0.56,32.03,34.01,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",janela,full_scan,pesada,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),WIN-02,Receita acumulada por mes (running total),11.94,1.12,10.39,13.93,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",janela,skippable,pesada,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),WIN-03,Percentil de valor por categoria,23.89,1.33,22.12,25.92,10,30,30,0.0,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),REV-01,Pesquisa keyword 'defeito' no texto,6.71,0.31,6.33,7.33,10,10,30,93.7,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),REV-02,Pesquisa keyword 'rapida' (entrega),6.5,0.37,5.87,6.99,10,10,30,93.7,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),REV-03,Pesquisa keyword 'satisfeito' (positivo),6.41,0.34,5.97,7.04,10,10,30,93.7,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),REV-04,Pesquisa keyword 'recomendo' por produto,6.43,0.28,5.9,6.8,10,10,30,93.7,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),REV-05,Pesquisa multi-keyword (preco ou caro),6.5,0.41,5.97,7.05,10,10,30,93.7,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),REV-06,Reviews que NAO mencionam keyword,6.44,0.86,5.67,8.15,10,10,30,93.7,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),REV-07,Reviews com titulo preenchido (campo esparso),6.68,0.26,6.31,7.28,10,10,30,93.7,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),REV-08,Keyword com filtro temporal,7.7,0.57,6.83,8.74,10,10,30,93.7,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),STR-01,Eventos por canal,7.12,0.21,6.72,7.5,10,10,30,89.1,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),STR-02,Late arrivals (eventos atrasados),6.24,0.29,5.74,6.7,10,10,30,89.1,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),STR-03,Valor medio por canal mobile,8.06,0.29,7.71,8.54,10,10,30,89.1,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P7_AQWA,P7_AQWA,AQWA — adaptive workload-aware,SemIndex,Sem indexacao (escrita Parquet simples),STR-04,Late arrivals por regiao,6.66,0.65,5.97,8.38,10,10,30,89.1,51.57,1.35,1.6863,169.58,30
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),AGG-01,Receita total por regiao,8.98,0.64,8.39,10.55,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),AGG-02,Ticket medio por categoria,12.26,3.13,10.25,19.89,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),AGG-03,Volume de vendas por mes,10.62,0.41,10.13,11.31,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),AGG-04,Distribuicao por estado de transacao,10.58,0.44,9.94,11.36,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),AGG-05,Metodos de pagamento mais usados,9.06,1.87,7.57,13.79,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),AGG-06,Receita por regiao e categoria (cubo 2D),13.57,0.34,12.98,14.14,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),AGG-07,Top 10 produtos por receita,15.96,0.47,15.26,17.1,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),AGG-08,Numero de transacoes por cliente (top 20),28.07,0.77,26.86,29.8,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),LKP-01,Lookup de cliente especifico,19.77,0.88,18.49,21.4,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),LKP-02,Lookup de produto especifico,39.78,1.2,37.6,41.27,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),LKP-03,Transacoes de cliente canceladas,16.2,1.01,14.57,17.86,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),LKP-04,Lookup de transacao por ID,12.85,0.52,12.22,13.9,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),LKP-05,Multiplos produtos (lista de IDs),10.1,0.45,9.32,11.01,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),LKP-06,Cliente numa regiao especifica,11.75,0.36,11.26,12.25,10,3,30,76.3,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",range,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),RNG-01,Transacoes de valor alto (>500),10.11,0.45,9.37,10.81,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",range,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),RNG-02,Transacoes de valor medio (100-500),9.8,0.5,9.07,10.57,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",range,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),RNG-03,Transacoes de valor muito alto (>1000),10.02,0.56,9.39,11.43,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",range,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),RNG-04,Quantidade elevada (>3 unidades),8.92,0.39,8.53,9.67,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",range,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),RNG-05,Transacoes com desconto significativo (>=15%),8.41,0.21,7.89,8.64,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",range,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),RNG-06,Valor alto numa categoria especifica,10.56,0.43,10.0,11.28,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-01,Ano + regiao,7.3,0.28,6.84,7.72,10,3,30,76.3,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-02,Mes + categoria,8.78,0.54,8.02,10.02,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-03,Regiao + estado + categoria (3D),6.97,0.33,6.44,7.47,10,3,30,71.8,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-04,Estado + metodo pagamento,8.61,0.33,8.0,9.06,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-05,Categoria + estado,8.05,0.32,7.66,8.59,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-06,Ano + categoria + valor,11.93,2.45,10.06,17.05,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-07,Regiao + metodo pagamento (cruzamento comportamento),8.89,0.7,8.16,10.77,10,6,30,48.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-08,Trimestre + regiao + estado,6.94,0.58,6.45,8.59,10,3,30,71.8,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),TMP-01,Pico de vendas (Nov/Dez),9.25,0.41,8.53,9.92,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),TMP-02,Mes especifico (Janeiro),7.3,0.21,6.95,7.59,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),TMP-03,Ano completo (2023),8.71,0.34,8.26,9.52,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),TMP-04,Comparacao Q4 multi-ano,10.62,0.22,10.2,10.97,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),TMP-05,Primeiro semestre 2024,10.32,0.29,10.01,10.93,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",temporal,full_scan,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),TMP-06,Evolucao anual de receita,9.63,0.57,8.78,10.61,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",texto,full_scan,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),TXT-01,Eventos por fonte de origem,6.6,0.18,6.37,6.9,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",texto,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),TXT-02,Apenas eventos de streaming,6.29,0.35,5.57,6.87,10,10,30,89.1,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",texto,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),TXT-03,Apenas reviews (nao estruturado),7.36,0.56,6.71,8.57,10,10,30,93.7,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",texto,full_scan,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),TXT-04,Comparacao volume por fonte,8.54,0.52,8.04,9.82,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",texto,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),TXT-05,Batch vs streaming numa regiao,6.22,0.47,5.6,7.35,10,2,30,72.4,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",texto,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),TXT-06,Registos sem cliente (reviews anonimos),9.94,0.2,9.62,10.26,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",having,full_scan,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),HAV-01,Regioes com receita acima de limiar,8.97,0.45,8.25,9.93,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",having,full_scan,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),HAV-02,Produtos com mais de 100 vendas,16.54,0.6,15.6,17.87,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",having,full_scan,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),HAV-03,Clientes com ticket medio elevado,31.2,0.32,30.81,31.76,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",having,full_scan,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),HAV-04,Categorias populares por mes,13.87,0.44,13.41,14.79,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",ordenacao,full_scan,pesada,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),ORD-01,Top 100 transacoes por valor (scan completo),15.8,0.73,14.61,16.91,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",ordenacao,full_scan,pesada,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),ORD-02,Transacoes ordenadas por data e valor,25.05,1.05,23.19,26.38,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",ordenacao,skippable,pesada,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),ORD-03,Menores valores numa categoria,20.49,0.74,19.31,21.59,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",janela,full_scan,pesada,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),WIN-01,Ranking de produtos por receita dentro de cada regiao,31.56,1.46,29.71,35.07,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",janela,full_scan,pesada,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),WIN-02,Receita acumulada por mes (running total),12.31,0.29,11.9,12.95,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",janela,skippable,pesada,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),WIN-03,Percentil de valor por categoria,25.34,1.48,22.48,27.35,10,30,30,0.0,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),REV-01,Pesquisa keyword 'defeito' no texto,6.49,0.27,6.15,7.06,10,10,30,93.7,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),REV-02,Pesquisa keyword 'rapida' (entrega),6.64,0.46,6.0,7.37,10,10,30,93.7,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),REV-03,Pesquisa keyword 'satisfeito' (positivo),6.28,0.34,5.91,6.95,10,10,30,93.7,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),REV-04,Pesquisa keyword 'recomendo' por produto,6.34,0.32,5.89,6.9,10,10,30,93.7,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),REV-05,Pesquisa multi-keyword (preco ou caro),6.47,0.42,5.96,7.36,10,10,30,93.7,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),REV-06,Reviews que NAO mencionam keyword,6.51,0.28,6.11,7.02,10,10,30,93.7,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),REV-07,Reviews com titulo preenchido (campo esparso),6.44,0.12,6.21,6.55,10,10,30,93.7,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),REV-08,Keyword com filtro temporal,7.37,0.39,6.6,8.11,10,10,30,93.7,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),STR-01,Eventos por canal,6.94,0.17,6.68,7.19,10,10,30,89.1,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),STR-02,Late arrivals (eventos atrasados),5.98,0.12,5.81,6.18,10,10,30,89.1,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),STR-03,Valor medio por canal mobile,8.81,0.56,7.89,10.14,10,10,30,89.1,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P8_QUILTS,P8_QUILTS,QUILTS — query-aware + skew-tolerant,SemIndex,Sem indexacao (escrita Parquet simples),STR-04,Late arrivals por regiao,6.57,0.39,6.22,7.4,10,10,30,89.1,51.57,2.28,1.6863,169.58,30
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),AGG-01,Receita total por regiao,10.86,0.39,10.27,11.79,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),AGG-02,Ticket medio por categoria,11.01,0.36,10.48,11.61,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),AGG-03,Volume de vendas por mes,9.85,0.37,9.31,10.47,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),AGG-04,Distribuicao por estado de transacao,10.47,0.39,10.04,11.44,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),AGG-05,Metodos de pagamento mais usados,8.64,0.33,8.09,9.18,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),AGG-06,Receita por regiao e categoria (cubo 2D),14.53,0.5,13.72,15.69,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),AGG-07,Top 10 produtos por receita,16.47,1.08,15.29,19.33,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",agregacao,full_scan,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),AGG-08,Numero de transacoes por cliente (top 20),28.59,0.57,27.63,29.79,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),LKP-01,Lookup de cliente especifico,18.11,0.57,17.29,18.78,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),LKP-02,Lookup de produto especifico,42.72,4.66,40.4,56.51,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),LKP-03,Transacoes de cliente canceladas,16.28,0.45,15.85,17.22,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),LKP-04,Lookup de transacao por ID,16.04,0.6,14.91,16.91,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),LKP-05,Multiplos produtos (lista de IDs),11.27,0.71,10.25,12.42,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",lookup,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),LKP-06,Cliente numa regiao especifica,12.86,0.72,11.98,14.01,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",range,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),RNG-01,Transacoes de valor alto (>500),9.98,0.25,9.61,10.34,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",range,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),RNG-02,Transacoes de valor medio (100-500),10.36,0.37,9.86,11.01,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",range,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),RNG-03,Transacoes de valor muito alto (>1000),10.45,0.48,9.92,11.5,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",range,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),RNG-04,Quantidade elevada (>3 unidades),9.59,0.35,8.88,10.21,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",range,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),RNG-05,Transacoes com desconto significativo (>=15%),9.26,0.32,8.67,9.88,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",range,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),RNG-06,Valor alto numa categoria especifica,10.65,0.25,10.26,11.09,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-01,Ano + regiao,7.93,0.52,7.13,8.9,10,12,36,65.2,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-02,Mes + categoria,7.04,0.47,6.17,7.94,10,6,36,83.3,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-03,Regiao + estado + categoria (3D),9.06,0.27,8.76,9.59,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-04,Estado + metodo pagamento,8.43,0.47,7.41,9.06,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-05,Categoria + estado,8.38,0.25,7.99,8.9,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-06,Ano + categoria + valor,8.34,0.44,7.48,9.26,10,12,36,60.7,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-07,Regiao + metodo pagamento (cruzamento comportamento),12.91,0.41,12.32,13.58,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",multidim,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),MDIM-08,Trimestre + regiao + estado,7.89,0.4,7.1,8.58,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),TMP-01,Pico de vendas (Nov/Dez),7.15,0.28,6.83,7.77,10,6,36,83.3,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),TMP-02,Mes especifico (Janeiro),6.52,0.3,6.03,7.1,10,3,36,91.7,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),TMP-03,Ano completo (2023),6.83,0.4,6.3,7.62,10,12,36,65.2,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),TMP-04,Comparacao Q4 multi-ano,8.17,0.57,7.58,9.44,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",temporal,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),TMP-05,Primeiro semestre 2024,7.4,0.41,6.78,7.96,10,12,36,60.7,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",temporal,full_scan,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),TMP-06,Evolucao anual de receita,9.24,0.35,8.68,9.92,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",texto,full_scan,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),TXT-01,Eventos por fonte de origem,8.18,0.22,7.87,8.55,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",texto,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),TXT-02,Apenas eventos de streaming,9.05,0.43,8.41,10.05,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",texto,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),TXT-03,Apenas reviews (nao estruturado),10.01,2.54,8.42,17.48,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",texto,full_scan,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),TXT-04,Comparacao volume por fonte,10.47,0.34,10.02,11.2,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",texto,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),TXT-05,Batch vs streaming numa regiao,9.76,0.41,9.17,10.38,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",texto,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),TXT-06,Registos sem cliente (reviews anonimos),10.22,0.25,9.62,10.52,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",having,full_scan,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),HAV-01,Regioes com receita acima de limiar,10.87,0.41,9.99,11.38,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",having,full_scan,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),HAV-02,Produtos com mais de 100 vendas,16.5,0.41,15.85,17.33,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",having,full_scan,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),HAV-03,Clientes com ticket medio elevado,31.45,0.47,30.72,32.39,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",having,full_scan,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),HAV-04,Categorias populares por mes,12.81,0.65,11.62,13.86,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",ordenacao,full_scan,pesada,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),ORD-01,Top 100 transacoes por valor (scan completo),15.05,0.47,14.56,15.81,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",ordenacao,full_scan,pesada,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),ORD-02,Transacoes ordenadas por data e valor,19.64,0.72,18.71,20.93,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",ordenacao,skippable,pesada,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),ORD-03,Menores valores numa categoria,19.38,0.52,18.65,20.36,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",janela,full_scan,pesada,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),WIN-01,Ranking de produtos por receita dentro de cada regiao,43.76,1.13,41.99,45.48,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",janela,full_scan,pesada,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),WIN-02,Receita acumulada por mes (running total),12.51,0.61,11.71,13.92,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",janela,skippable,pesada,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),WIN-03,Percentil de valor por categoria,24.9,2.41,22.18,29.11,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),REV-01,Pesquisa keyword 'defeito' no texto,9.43,0.42,8.82,10.17,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),REV-02,Pesquisa keyword 'rapida' (entrega),8.86,0.57,8.22,10.3,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),REV-03,Pesquisa keyword 'satisfeito' (positivo),9.55,0.81,8.44,10.72,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),REV-04,Pesquisa keyword 'recomendo' por produto,9.23,0.34,8.78,10.02,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),REV-05,Pesquisa multi-keyword (preco ou caro),9.57,0.28,9.13,10.04,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),REV-06,Reviews que NAO mencionam keyword,9.18,0.32,8.74,9.87,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),REV-07,Reviews com titulo preenchido (campo esparso),8.6,0.29,8.06,9.03,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",reviews,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),REV-08,Keyword com filtro temporal,10.12,1.19,8.86,12.52,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),STR-01,Eventos por canal,9.31,0.28,8.84,9.75,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),STR-02,Late arrivals (eventos atrasados),8.13,0.5,7.53,9.34,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),STR-03,Valor medio por canal mobile,11.14,0.59,10.43,12.26,10,36,36,0.0,49.68,5.06,0.1678,1.54,36
+normal,"Normal
+(uniforme)",streaming,skippable,normal,P9_CompSort,P9_CompSort,Compression sort — Partition Don't Sort!,SemIndex,Sem indexacao (escrita Parquet simples),STR-04,Late arrivals por regiao,9.27,0.37,8.73,9.83,10,36,36,0.0,49.68,5.06,0.1678,1.54,36

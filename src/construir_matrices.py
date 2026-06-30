@@ -182,21 +182,62 @@ def gini(series, max_null_pct=0.5):
 def p1_range(df):
     return df.copy(), ["ano", "mes"], None
 
-def p2_quantis(df, n=12):
+def p2_equidepth(df, n=12):
+    """
+    Equi-depth partitioning (particionamento por quantis) ao longo do eixo
+    temporal.
+
+    Fundamentacao:
+      Piatetsky-Shapiro, G. & Connell, C. "Accurate Estimation of the
+      Number of Tuples Satisfying a Condition", SIGMOD 1984, pp. 256-276
+      — artigo seminal do histograma equi-depth.
+      Muralikrishna, M. & DeWitt, D. "Equi-depth histograms for estimating
+      selectivity factors for multi-dimensional queries", SIGMOD 1988 —
+      extensao multidimensional.
+
+    Ideia (fiel ao artigo): dividir o dominio de um atributo em subintervalos
+    consecutivos tais que cada subintervalo contenha aproximadamente o mesmo
+    NUMERO de tuplos (igual profundidade), em contraste com o equi-width
+    (intervalos de igual largura). E uma base classica de particionamento
+    paralelo de bases de dados.
+
+    Implementacao: usa pd.qcut sobre o timestamp convertido a inteiro (ns
+    desde a epoch). qcut calcula fronteiras de quantil reais e e robusto a
+    empates via duplicates="drop". Tuplos sem timestamp valido vao para uma
+    particao propria (n_eq, "sem data"), em vez de poluir um bucket valido.
+    """
     df = df.copy()
-    df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce")
-    df_s = df.dropna(subset=["timestamp"]).sort_values("timestamp")
-    n_total = len(df_s)
-    chunk = max(1, n_total // n)
-    limites = [df_s.iloc[min(i * chunk, n_total - 1)]["timestamp"] for i in range(1, n)]
-    def atribuir(ts):
-        if pd.isna(ts): return n
-        for i, lim in enumerate(limites):
-            if ts <= lim: return i
-        return n - 1
-    df["particao_quantil"] = df["timestamp"].apply(atribuir)
-    df["ano"] = pd.to_datetime(df["timestamp"], errors="coerce").dt.year.astype("Int64")
-    return df, ["ano", "particao_quantil"], None
+    ts = pd.to_datetime(df["timestamp"], errors="coerce")
+    df["ano"] = ts.dt.year.astype("Int64")
+
+    valido = ts.notna()
+    # valor numerico monotono no tempo (ns desde a epoch) para o qcut.
+    # .astype("int64") sobre datetime64 da os nanossegundos; mascaramos
+    # os NaT para NaN para o qcut os ignorar.
+    ts_int = pd.Series(np.nan, index=df.index, dtype="float64")
+    ts_int.loc[valido] = ts[valido].astype("int64").astype("float64")
+
+    # Equi-depth: n bins de igual frequencia. duplicates="drop" lida com
+    # timestamps repetidos (datas discretas) sem rebentar; pode devolver
+    # menos de n bins se houver muitos empates — comportamento correto do
+    # equi-depth quando o dominio tem massa concentrada.
+    try:
+        cats = pd.qcut(ts_int[valido], q=n, labels=False, duplicates="drop")
+    except Exception:
+        # fallback defensivo: se qcut falhar (ex. < n valores distintos),
+        # cai para rank-based em n grupos.
+        r = ts_int[valido].rank(method="first")
+        cats = (r / (len(r) + 1) * n).astype(int).clip(0, n - 1)
+
+    n_bins = int(pd.Series(cats).max()) + 1 if len(cats) else 0
+    particao = pd.Series(n_bins, index=df.index, dtype=int)  # nulos -> bucket extra
+    particao.loc[valido] = pd.Series(cats, index=df.index[valido]).astype(int)
+    df["particao_equidepth"] = particao.values
+
+    log.info(f"    P2 equi-depth: {n_bins} bins de igual frequencia "
+             f"(+{int((~valido).sum())} sem data)" if (~valido).any()
+             else f"    P2 equi-depth: {n_bins} bins de igual frequencia")
+    return df, ["ano", "particao_equidepth"], None
 
 def p3_gini(df):
     candidatas = [c for c in COLS_BAIXA_CARD + COLS_TEMPORAIS if c in df.columns]
@@ -435,7 +476,7 @@ def p9_compsort(df):
 
 PARTICOES = {
     "P1_Range":    (p1_range,    "Range manual (ano/mes)"),
-    "P2_Quantis":  (p2_quantis,  "Quantis — Jigsaw"),
+    "P2_Quantis":  (p2_equidepth, "Equi-depth (quantis) — Piatetsky-Shapiro & Connell"),
     "P3_Gini":     (p3_gini,     "Gini Impurity — data-driven"),
     "P4_SOP":      (p4_sop,      "SOP — workload-driven"),
     "P5_Zorder":   (p5_zorder,   "Z-order — multi-dimensional"),

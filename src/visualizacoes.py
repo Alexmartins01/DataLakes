@@ -71,16 +71,66 @@ def ordenar_particoes(parts):
 # ═══════════════════════════════════════════════════════════════
 
 def m1_latencia(df, nome, ts):
-    """Latencia media por tecnica (queries de latencia normal)."""
+    """
+    Latencia media por tecnica, separada por tipo de acesso:
+      - painel esquerdo: queries SKIPPABLE (beneficiam do particionamento)
+      - painel direito:  queries FULL-SCAN (leem tudo; servem de controlo)
+    Ambos os paineis partilham a mesma escala no eixo y, para a comparacao
+    de magnitudes ser direta. As full-scan isolam o custo da fragmentacao
+    (small files) sem o beneficio do skipping a compensa-lo.
+    """
     base = df[df.get("perfil_latencia", "normal") == "normal"] if "perfil_latencia" in df else df
+
+    if "tipo_acesso" not in base.columns:
+        # fallback: sem a coluna, comporta-se como o grafico antigo (1 painel)
+        return _m1_latencia_unico(base, nome, ts)
+
+    sk = base[base["tipo_acesso"] == "skippable"]
+    fs = base[base["tipo_acesso"] == "full_scan"]
+    parts = ordenar_particoes(base["particao_id"].unique())
+
+    lat_sk = sk.groupby("particao_id")["lat_media_ms"].mean().reindex(parts)
+    lat_fs = fs.groupby("particao_id")["lat_media_ms"].mean().reindex(parts)
+    ymax = np.nanmax([lat_sk.max(), lat_fs.max()]) * 1.12
+
+    fig, (axL, axR) = plt.subplots(1, 2, figsize=(15, 5.6), sharey=True)
+
+    for ax, lat, titulo in (
+        (axL, lat_sk, f"Queries SKIPPABLE  (n={sk['query_id'].nunique() if 'query_id' in sk else len(sk)})"),
+        (axR, lat_fs, f"Queries FULL-SCAN  (n={fs['query_id'].nunique() if 'query_id' in fs else len(fs)})"),
+    ):
+        ax.bar(range(len(parts)), lat.values, color=[cor(p) for p in parts],
+               alpha=0.9, edgecolor="black", linewidth=0.6)
+        media = np.nanmean(lat.values)
+        ax.axhline(media, color="#475569", ls="--", lw=1,
+                   label=f"media = {media:.1f} ms")
+        for i, v in enumerate(lat.values):
+            if not np.isnan(v):
+                ax.text(i, v + ymax*0.01, f"{v:.1f}", ha="center",
+                        fontsize=8.5, fontweight="bold")
+        ax.set_xticks(range(len(parts)))
+        ax.set_xticklabels([lbl(p) for p in parts], rotation=25, ha="right", fontsize=8.5)
+        ax.set_title(titulo, fontsize=11, fontweight="bold")
+        ax.legend(fontsize=8); ax.grid(axis="y", alpha=0.3)
+
+    axL.set_ylabel("Query Latency (ms) — menor e melhor")
+    axL.set_ylim(0, ymax)
+    fig.suptitle(f"M1 · Query Latency por tecnica e tipo de acesso  [{DATASET_LABELS.get(nome, nome)}]",
+                 fontsize=13, fontweight="bold", y=1.02)
+    fig.tight_layout()
+    p = os.path.join(VIS_PATH, f"M1_latencia_{nome}_{ts}.png")
+    fig.savefig(p, dpi=140, bbox_inches="tight"); plt.close()
+    log.info(f"  {os.path.basename(p)}")
+
+
+def _m1_latencia_unico(base, nome, ts):
+    """Fallback: M1 num so painel (quando nao ha coluna tipo_acesso)."""
     lat = base.groupby("particao_id")["lat_media_ms"].mean()
     parts = ordenar_particoes(lat.index)
     lat = lat.reindex(parts)
-
     fig, ax = plt.subplots(figsize=(10, 5.5))
-    cores = [cor(p) for p in parts]
-    barras = ax.bar(range(len(parts)), lat.values, color=cores, alpha=0.9,
-                    edgecolor="black", linewidth=0.6)
+    ax.bar(range(len(parts)), lat.values, color=[cor(p) for p in parts], alpha=0.9,
+           edgecolor="black", linewidth=0.6)
     media_global = lat.mean()
     ax.axhline(media_global, color="#475569", ls="--", lw=1,
                label=f"media = {media_global:.1f} ms")
@@ -162,9 +212,12 @@ def m3_skipping(df, nome, ts):
 # ═══════════════════════════════════════════════════════════════
 
 def m3b_skipping_heatmap(df, nome, ts):
-    """Heatmap do data skipping medio por tecnica × genero de query."""
+    """Heatmap do data skipping medio por tecnica × genero de query.
+    Mostra apenas generos SKIPPABLE; os full-scan (agregacao, having,
+    ordenacao, janela) sao omitidos por terem skipping nulo por definicao."""
     if "genero" not in df.columns:
         return
+    GENEROS_FULL_SCAN = {"agregacao", "having", "ordenacao", "janela"}
     base = df[df.get("tipo_acesso", "skippable") == "skippable"] if "tipo_acesso" in df else df
     if base.empty:
         return
@@ -178,7 +231,10 @@ def m3b_skipping_heatmap(df, nome, ts):
     # skipping: maior e melhor — verde mais escuro = mais skipping
     im = ax.imshow(piv.values, cmap="YlGn", aspect="auto", vmin=0, vmax=100)
     ax.set_xticks(range(len(piv.columns)))
-    ax.set_xticklabels(piv.columns, rotation=35, ha="right", fontsize=9)
+    # marcar cada genero com a sua natureza (todos os exibidos sao skippable)
+    rotulos = [f"{g}\n(skippable)" if g not in GENEROS_FULL_SCAN else f"{g}\n(full-scan)"
+               for g in piv.columns]
+    ax.set_xticklabels(rotulos, rotation=35, ha="right", fontsize=8.5)
     ax.set_yticks(range(len(piv.index)))
     ax.set_yticklabels([lbl(p) for p in piv.index], fontsize=9)
     for i in range(len(piv.index)):
@@ -189,7 +245,7 @@ def m3b_skipping_heatmap(df, nome, ts):
                         color="white" if v > 60 else "black", fontweight="bold")
     plt.colorbar(im, label="Data skipping medio (%)")
     ax.set_title(f"M3b · Data skipping por tecnica × genero de query\n[{DATASET_LABELS.get(nome, nome)}]"
-                 "  ·  mais escuro = mais skipping",
+                 "  ·  mais escuro = mais skipping  ·  so generos skippable",
                  fontsize=12, fontweight="bold")
     ax.set_xlabel("Genero de query"); ax.set_ylabel("Tecnica de particionamento")
     fig.tight_layout()
