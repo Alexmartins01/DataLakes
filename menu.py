@@ -86,7 +86,7 @@ def set_config_valor(chave, valor_py):
     return encontrou
 
 # ── Execucao de scripts ──────────────────────────────────────
-def correr_script(ficheiro, descricao, env_extra=None):
+def correr_script(ficheiro, descricao, env_extra=None, args_extra=None):
     caminho = os.path.join(SRC, ficheiro)
     if not os.path.isfile(caminho):
         print(f"\n{C.RED}[ERRO] Script nao encontrado: {caminho}{C.RESET}")
@@ -98,9 +98,10 @@ def correr_script(ficheiro, descricao, env_extra=None):
     env = os.environ.copy()
     if env_extra:
         env.update(env_extra)
+    cmd = [sys.executable, ficheiro] + list(args_extra or [])
     inicio = datetime.now()
     try:
-        r = subprocess.run([sys.executable, ficheiro], cwd=SRC, env=env)
+        r = subprocess.run(cmd, cwd=SRC, env=env)
         dur = (datetime.now() - inicio).total_seconds()
         if r.returncode == 0:
             print(f"\n{C.GREEN}✔ Concluido em {dur:.0f}s{C.RESET}")
@@ -132,7 +133,77 @@ def correr_tudo(env_extra=None):
         print(f"{C.GREEN}Pipeline completo em {dur/60:.1f} min{C.RESET}")
     print(f"{C.BOLD}{C.CYAN}{'='*60}{C.RESET}")
 
-# ── Sub-menus de configuracao ────────────────────────────────
+# ── Estudo de escalabilidade (multiplos volumes) ─────────────
+def correr_estudo_volumes(cfg):
+    """
+    Corre o pipeline completo para cada multiplicador de volume definido em
+    config.VOLUME_MULTIPLICADORES, gerando datasets independentes com sufixo
+    (normal_1x, normal_5x, normal_25x). No fim, o scoring compara os volumes.
+    """
+    try:
+        volumes = cfg.volumes_a_processar()
+    except Exception as e:
+        print(f"{C.RED}[ERRO] config.volumes_a_processar() indisponivel: {e}{C.RESET}")
+        input(f"\n{C.DIM}Enter para continuar...{C.RESET}")
+        return
+
+    print(f"\n{C.BOLD}{C.CYAN}{'='*60}{C.RESET}")
+    print(f"{C.BOLD}{C.CYAN}  Estudo de escalabilidade — {len(volumes)} volumes{C.RESET}")
+    print(f"{C.BOLD}{C.CYAN}{'='*60}{C.RESET}")
+    for nome, nb, ns, nr in volumes:
+        total = nb + ns + nr
+        print(f"  {C.BOLD}{nome}{C.RESET}: batch={nb:,} stream={ns:,} reviews={nr:,} "
+              f"{C.DIM}(~{total:,} registos){C.RESET}")
+    if input(f"\n{C.YELLOW}Isto pode demorar bastante. Continuar? [s/N] {C.RESET}").strip().lower() != "s":
+        return
+
+    # Passos que recebem o dataset por --dataset (silver em diante)
+    passos_com_arg = {"silver.py", "construir_matrices.py",
+                      "benchmark_completo.py", "validar_skipping.py"}
+    geradores = set(GERADORES)
+
+    inicio = datetime.now()
+    falhas = []
+    for vi, (nome, nb, ns, nr) in enumerate(volumes, 1):
+        print(f"\n{C.BOLD}{C.MAG}{'━'*60}{C.RESET}")
+        print(f"{C.BOLD}{C.MAG}  VOLUME {vi}/{len(volumes)}: {nome}{C.RESET}")
+        print(f"{C.BOLD}{C.MAG}{'━'*60}{C.RESET}")
+
+        # env para os geradores: volume + qual dataset gerar
+        env_vol = {
+            "DL_N_REGISTOS":  str(nb),
+            "DL_N_STREAMING": str(ns),
+            "DL_N_REVIEWS":   str(nr),
+            "DL_DATASETS_OVERRIDE": nome,
+        }
+
+        for f, d in PIPELINE:
+            # scoring/visualizacoes correm so no fim, sobre todos os volumes
+            if f in ("scoring.py", "visualizacoes.py"):
+                continue
+            args = ["--dataset", nome] if f in passos_com_arg else None
+            ok = correr_script(f, f"[{nome}] {d}", env_extra=env_vol, args_extra=args)
+            if not ok:
+                falhas.append(f"{nome}:{f}")
+                if input(f"\n{C.YELLOW}Falhou. Continuar? [s/N] {C.RESET}").strip().lower() != "s":
+                    break
+
+    # Visualizacoes e scoring sobre todos os volumes de uma vez
+    print(f"\n{C.BOLD}{C.MAG}{'━'*60}{C.RESET}")
+    print(f"{C.BOLD}{C.MAG}  ANALISE COMPARATIVA (todos os volumes){C.RESET}")
+    print(f"{C.BOLD}{C.MAG}{'━'*60}{C.RESET}")
+    nomes_vol = ",".join(n for n, *_ in volumes)
+    correr_script("visualizacoes.py", "Graficos por volume", env_extra=None)
+    correr_script("scoring.py", "Comparacao de scores entre volumes",
+                  args_extra=["--comparar-volumes", nomes_vol])
+
+    dur = (datetime.now() - inicio).total_seconds()
+    print(f"\n{C.BOLD}{C.CYAN}{'='*60}{C.RESET}")
+    if falhas:
+        print(f"{C.YELLOW}Terminou com {len(falhas)} falha(s): {', '.join(falhas)}{C.RESET}")
+    else:
+        print(f"{C.GREEN}Estudo de volumes completo em {dur/60:.1f} min{C.RESET}")
+    print(f"{C.BOLD}{C.CYAN}{'='*60}{C.RESET}")
 def menu_datasets(cfg):
     disp = getattr(cfg, "DATASETS_DISPONIVEIS", [])
     print(f"\n{C.BOLD}Escolher conjunto(s) de dados{C.RESET}\n")
@@ -237,7 +308,10 @@ def mostrar_menu(cfg):
     print(f"  {C.MAG}{C.BOLD}M{C.RESET}  Configurar motor (CPU/GPU)")
     print(f"  {C.MAG}{C.BOLD}I{C.RESET}  Alternar construcao SEM indexacao (so 9 particoes)")
     print(f"  {C.MAG}{C.BOLD}G{C.RESET}  Gerar dados com nº de registos personalizado")
-    print(f"\n  {C.GREEN}{C.BOLD}T{C.RESET}  Correr TUDO (pipeline completo)\n")
+    print(f"\n  {C.GREEN}{C.BOLD}T{C.RESET}  Correr TUDO (pipeline completo, 1 volume)")
+    mults = getattr(cfg, "VOLUME_MULTIPLICADORES", [1, 5, 25])
+    mult_txt = "/".join(f"{m}x" for m in mults)
+    print(f"  {C.GREEN}{C.BOLD}V{C.RESET}  Estudo de ESCALABILIDADE (volumes {mult_txt})\n")
     for i, (f, d) in enumerate(PIPELINE, 1):
         existe = os.path.isfile(os.path.join(SRC, f))
         marca = f"{C.GREEN}●{C.RESET}" if existe else f"{C.RED}○{C.RESET}"
@@ -287,6 +361,9 @@ def main():
             if not pausa_voltar(): break
         elif esc == "t":
             correr_tudo()
+            if not pausa_voltar(): break
+        elif esc == "v":
+            correr_estudo_volumes(cfg)
             if not pausa_voltar(): break
         elif esc.isdigit() and 1 <= int(esc) <= len(PIPELINE):
             f, d = PIPELINE[int(esc) - 1]

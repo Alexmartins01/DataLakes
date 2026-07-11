@@ -94,8 +94,18 @@ def gerar_eventos(n, chunk_id, w_mes, seed):
         eventos.append(ev)
     return eventos
 
+def _cfg_base(nome):
+    """Resolve CONFIG aceitando sufixos de volume (ex.: 'normal_5x' -> 'normal')."""
+    if nome in CONFIG:
+        return CONFIG[nome]
+    base = nome.rsplit("_", 1)[0]
+    if base in CONFIG:
+        return CONFIG[base]
+    raise KeyError(f"dataset desconhecido: {nome} (base '{base}' nao esta em CONFIG)")
+
+
 def gerar_dataset(nome):
-    cfg = CONFIG[nome]
+    cfg = _cfg_base(nome)
     path = os.path.join(BRONZE_PATH, nome, "streaming")
     os.makedirs(path, exist_ok=True)
     for f in os.listdir(path):

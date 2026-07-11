@@ -7,3 +7,30 @@
 18:01:24  INFO    Distribuicao por fonte: {'batch': 1000000, 'nao_estruturado': 200000, 'streaming': 150000}
 18:01:24  INFO  
 [DONE] Silver concluida em 5s
+01:11:20  INFO  
+[NORMAL_1X]
+01:11:23  INFO    Bronze: batch=1,000,000 | stream=150,000 | reviews=200,000
+01:11:23  INFO    Unido: 1,350,000 registos
+01:11:24  INFO    Valido: 1,350,000 | Quarentena: 0
+01:11:25  INFO    Silver escrita: 45 MB
+01:11:25  INFO    Distribuicao por fonte: {'batch': 1000000, 'nao_estruturado': 200000, 'streaming': 150000}
+01:11:25  INFO  
+[DONE] Silver concluida em 5s
+01:16:27  INFO  
+[NORMAL_5X]
+01:16:41  INFO    Bronze: batch=5,000,000 | stream=750,000 | reviews=1,000,000
+01:16:42  INFO    Unido: 6,750,000 registos
+01:16:46  INFO    Valido: 6,750,000 | Quarentena: 0
+01:16:53  INFO    Silver escrita: 225 MB
+01:16:53  INFO    Distribuicao por fonte: {'batch': 5000000, 'nao_estruturado': 1000000, 'streaming': 750000}
+01:16:54  INFO  
+[DONE] Silver concluida em 26s
+01:34:30  INFO  
+[NORMAL_25X]
+01:35:43  INFO    Bronze: batch=25,000,000 | stream=3,750,000 | reviews=5,000,000
+01:35:51  INFO    Unido: 33,750,000 registos
+01:36:26  INFO    Valido: 33,750,000 | Quarentena: 0
+01:37:01  INFO    Silver escrita: 1126 MB
+01:37:02  INFO    Distribuicao por fonte: {'batch': 25000000, 'nao_estruturado': 5000000, 'streaming': 3750000}
+01:37:08  INFO  
+[DONE] Silver concluida em 158s

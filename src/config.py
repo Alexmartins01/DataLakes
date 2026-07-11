@@ -61,12 +61,50 @@ N_REGISTOS = 1_000_000           # registos de transacoes por dataset
 N_REGISTOS_STREAMING = 150_000   # eventos de streaming por dataset
 N_REGISTOS_REVIEWS = 200_000     # reviews por dataset
 
+# ── Estudo de escalabilidade (multiplos volumes) ─────────────
+# Multiplicadores aplicados ao volume base (N_REGISTOS e as outras 2 fontes
+# em simultaneo, mantendo as proporcoes). Cada multiplicador gera um dataset
+# proprio, identificado por sufixo no nome (ex.: "normal_1x", "normal_5x").
+# Com o volume base acima (1.0M + 150k + 200k = 1.35M registos), os
+# multiplicadores 1/5/25 produzem ~1.35M, ~6.75M e ~33.75M registos.
+VOLUME_MULTIPLICADORES = [1, 5, 25]
+
+# Dataset base sobre o qual o estudo de escalabilidade e feito.
+VOLUME_DATASET_BASE = "normal"
+
+
+def volumes_a_processar():
+    """
+    Resolve os multiplicadores de volume numa lista de tuplos
+    (nome_dataset, n_batch, n_streaming, n_reviews), um por multiplicador.
+    O nome leva o sufixo do multiplicador (ex.: "normal_5x").
+    """
+    out = []
+    for m in VOLUME_MULTIPLICADORES:
+        nome = f"{VOLUME_DATASET_BASE}_{m}x"
+        out.append((
+            nome,
+            int(N_REGISTOS * m),
+            int(N_REGISTOS_STREAMING * m),
+            int(N_REGISTOS_REVIEWS * m),
+        ))
+    return out
+
 # ── Parametros do benchmark ──────────────────────────────────
 N_RUNS = 10                      # repeticoes por query (para a media)
 
 
 def datasets_a_processar():
-    """Resolve DATASETS_ATIVOS para uma lista concreta de nomes."""
+    """Resolve DATASETS_ATIVOS para uma lista concreta de nomes.
+
+    Pode ser sobreposto pela variavel de ambiente DL_DATASETS_OVERRIDE
+    (lista separada por virgulas), usada pela orquestracao de volumes do
+    menu para gerar datasets com sufixo (ex.: 'normal_5x') sem editar o
+    config a cada passo.
+    """
+    override = os.environ.get("DL_DATASETS_OVERRIDE")
+    if override:
+        return [s.strip() for s in override.split(",") if s.strip()]
     if DATASETS_ATIVOS == "all":
         return list(DATASETS_DISPONIVEIS)
     if isinstance(DATASETS_ATIVOS, str):

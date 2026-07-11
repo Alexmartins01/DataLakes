@@ -51,15 +51,44 @@ def cor(p): return CORES.get(p, "#64748B")
 def lbl(p): return p.replace("_", "-")
 
 # ═══════════════════════════════════════════════════════════════
-def carregar_dados():
-    fs = sorted(glob.glob(os.path.join(RESULTADOS_PATH, "bruto_completo_*.csv")))
-    if not fs:
-        fs = sorted(glob.glob(os.path.join(RESULTADOS_PATH, "bruto_*.csv")))
+def carregar_dados(datasets=None):
+    """
+    Carrega os resultados em bruto. Por omissao, junta o CSV mais recente
+    de CADA dataset encontrado em RESULTADOS_PATH (para que volumes
+    diferentes — normal_1x, normal_5x, normal_25x — coexistam num so
+    DataFrame). Se 'datasets' for dado, carrega so esses.
+
+    Antes carregava apenas o ultimo CSV (fs[-1]), o que escondia os outros
+    volumes; agora deduplica por dataset, ficando com o mais recente de cada.
+    """
+    fs = sorted(glob.glob(os.path.join(RESULTADOS_PATH, "bruto_*.csv")))
+    fs = [f for f in fs if "bruto_completo_" not in os.path.basename(f)] or fs
     if not fs:
         log.error("Sem CSV de resultados. Corre primeiro o benchmark.")
         raise SystemExit(1)
-    df = pd.read_csv(fs[-1])
-    log.info(f"Carregado: {os.path.basename(fs[-1])} ({len(df):,} linhas)")
+
+    # agrupar por nome de dataset extraido do ficheiro: bruto_<dataset>_<ts>.csv
+    import re
+    mais_recente = {}
+    for f in fs:
+        m = re.match(r"bruto_(.+)_\d{8}_\d{6}\.csv", os.path.basename(f))
+        chave = m.group(1) if m else os.path.basename(f)
+        mais_recente[chave] = f  # fs ja ordenado -> fica o ultimo (mais recente)
+
+    if datasets:
+        mais_recente = {k: v for k, v in mais_recente.items() if k in datasets}
+        if not mais_recente:
+            log.error(f"Sem CSV para os datasets pedidos: {datasets}")
+            raise SystemExit(1)
+
+    partes = []
+    for chave, f in mais_recente.items():
+        d = pd.read_csv(f)
+        if "dataset" not in d.columns:
+            d["dataset"] = chave   # garante a coluna mesmo em CSVs antigos
+        partes.append(d)
+        log.info(f"Carregado: {os.path.basename(f)} ({len(d):,} linhas)")
+    df = pd.concat(partes, ignore_index=True)
     return df
 
 def ordenar_particoes(parts):
@@ -743,7 +772,8 @@ if __name__ == "__main__":
     print("=" * 60)
 
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-    df = carregar_dados()
+    pedidos = [args.dataset] if args.dataset else None
+    df = carregar_dados(datasets=pedidos)
 
     datasets = [args.dataset] if args.dataset else sorted(df["dataset"].unique())
     for nome in datasets:

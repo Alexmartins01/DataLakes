@@ -3,3 +3,18 @@
 18:01:13  INFO    [normal/streaming] 150,000 eventos · 48 MB
 18:01:13  INFO  
 [DONE] streaming gerado em 5s
+01:11:09  INFO  
+[NORMAL_1X] streaming...
+01:11:14  INFO    [normal_1x/streaming] 150,000 eventos · 48 MB
+01:11:14  INFO  
+[DONE] streaming gerado em 5s
+01:15:32  INFO  
+[NORMAL_5X] streaming...
+01:16:00  INFO    [normal_5x/streaming] 750,000 eventos · 239 MB
+01:16:00  INFO  
+[DONE] streaming gerado em 28s
+01:30:04  INFO  
+[NORMAL_25X] streaming...
+01:32:19  INFO    [normal_25x/streaming] 3,750,000 eventos · 1196 MB
+01:32:19  INFO  
+[DONE] streaming gerado em 136s

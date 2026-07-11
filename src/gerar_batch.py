@@ -98,8 +98,22 @@ def gerar_chunk(n, chunk_id, w_mes, n_prod, seed):
         "dia": dias.astype(int), "_fonte": "batch",
     })
 
+def _cfg_base(nome):
+    """
+    Resolve a entrada de CONFIG para um nome de dataset, aceitando sufixos
+    de volume (ex.: 'normal_5x' usa a config de 'normal'). Permite o estudo
+    de escalabilidade reutilizar as caracteristicas do dataset base.
+    """
+    if nome in CONFIG:
+        return CONFIG[nome]
+    base = nome.rsplit("_", 1)[0]   # remove sufixo tipo "_5x"
+    if base in CONFIG:
+        return CONFIG[base]
+    raise KeyError(f"dataset desconhecido: {nome} (base '{base}' nao esta em CONFIG)")
+
+
 def gerar_dataset(nome):
-    cfg  = CONFIG[nome]
+    cfg  = _cfg_base(nome)
     path = os.path.join(BRONZE_PATH, nome, "batch")
     os.makedirs(path, exist_ok=True)
     for f in os.listdir(path):

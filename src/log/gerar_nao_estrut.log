@@ -3,3 +3,18 @@
 18:01:18  INFO    [normal/nao_estruturado] 200,000 reviews · 48 MB
 18:01:18  INFO  
 [DONE] nao estruturado gerado em 5s
+01:11:15  INFO  
+[NORMAL_1X] nao estruturado...
+01:11:20  INFO    [normal_1x/nao_estruturado] 200,000 reviews · 48 MB
+01:11:20  INFO  
+[DONE] nao estruturado gerado em 5s
+01:16:00  INFO  
+[NORMAL_5X] nao estruturado...
+01:16:27  INFO    [normal_5x/nao_estruturado] 1,000,000 reviews · 242 MB
+01:16:27  INFO  
+[DONE] nao estruturado gerado em 27s
+01:32:20  INFO  
+[NORMAL_25X] nao estruturado...
+01:34:30  INFO    [normal_25x/nao_estruturado] 5,000,000 reviews · 1211 MB
+01:34:30  INFO  
+[DONE] nao estruturado gerado em 130s

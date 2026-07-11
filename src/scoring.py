@@ -302,11 +302,256 @@ def _carregar_csv():
     return pd.read_csv(fs[-1])
 
 
+def _csv_mais_recente_de(nome):
+    """CSV bruto mais recente para um dataset especifico (ex.: 'normal_5x')."""
+    fs = sorted(glob.glob(os.path.join(RESULTADOS_PATH, f"bruto_{nome}_*.csv")))
+    return fs[-1] if fs else None
+
+
+def _ordenar_volumes(nomes):
+    """Ordena nomes de volume pelo multiplicador (normal_1x < normal_5x < ...)."""
+    def mult(n):
+        try:
+            return int(n.rsplit("_", 1)[1].rstrip("xX"))
+        except Exception:
+            return 0
+    return sorted(nomes, key=mult)
+
+
+def comparar_volumes(nomes, out_dir=None):
+    """
+    Calcula o score de desempenho para cada volume e desenha um BUMP CHART
+    que mostra como o ranking das tecnicas evolui com o volume de dados.
+    Cada linha e uma tecnica; o eixo x sao os volumes (ordenados); o eixo y
+    e a posicao no ranking (1 = melhor, no topo). Tambem grava um CSV com
+    o score e o rank de cada tecnica em cada volume.
+    """
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    nomes = _ordenar_volumes(nomes)
+    # recolher rank+score por volume
+    registos = {}   # tecnica -> {volume: (rank, score)}
+    ordem_tecnicas = []
+    volumes_ok = []
+    for nome in nomes:
+        caminho = _csv_mais_recente_de(nome)
+        if not caminho:
+            print(f"  [aviso] sem CSV para {nome} — ignorado")
+            continue
+        df = pd.read_csv(caminho)
+        try:
+            res = score_dataset(df)
+        except Exception as e:
+            print(f"  [aviso] score falhou para {nome}: {e}")
+            continue
+        volumes_ok.append(nome)
+        for rank, (tec, linha) in enumerate(res.tabela.iterrows(), 1):
+            registos.setdefault(tec, {})[nome] = (rank, float(linha["score"]))
+            if tec not in ordem_tecnicas:
+                ordem_tecnicas.append(tec)
+
+    if len(volumes_ok) < 2:
+        print("  [erro] sao precisos pelo menos 2 volumes com resultados.")
+        return None
+
+    # CSV comparativo
+    linhas_csv = []
+    for tec in ordem_tecnicas:
+        for nome in volumes_ok:
+            if nome in registos[tec]:
+                r, s = registos[tec][nome]
+                linhas_csv.append({"tecnica": tec, "volume": nome,
+                                   "rank": r, "score": round(s, 4)})
+    df_cmp = pd.DataFrame(linhas_csv)
+    out_dir = out_dir or RESULTADOS_PATH
+    os.makedirs(out_dir, exist_ok=True)
+    csv_path = os.path.join(out_dir, "comparacao_volumes.csv")
+    df_cmp.to_csv(csv_path, index=False, encoding="utf-8")
+
+    # ── Bump chart ──────────────────────────────────────────────────────
+    CORES = {"P1_Range":"#6B7280","P2_Quantis":"#0EA5E9","P3_Gini":"#0F766E",
+             "P4_SOP":"#D97706","P5_Zorder":"#7C3AED","P6_Hilbert":"#9333EA",
+             "P7_AQWA":"#DC2626","P8_QUILTS":"#E11D48","P9_CompSort":"#65A30D"}
+    def cor(t): return CORES.get(t, "#64748B")
+    def lbl(t): return t.replace("_", "-")
+
+    x = list(range(len(volumes_ok)))
+    fig, ax = plt.subplots(figsize=(2.6 * len(volumes_ok) + 4, 7))
+    n_tec = len(ordem_tecnicas)
+    for tec in ordem_tecnicas:
+        ys = [registos[tec][v][0] for v in volumes_ok if v in registos[tec]]
+        xs = [i for i, v in enumerate(volumes_ok) if v in registos[tec]]
+        ax.plot(xs, ys, "-o", color=cor(tec), lw=2.2, markersize=8,
+                markeredgecolor="white", markeredgewidth=1.2, zorder=3)
+        # etiqueta da tecnica nas pontas
+        ax.text(xs[0] - 0.06, ys[0], lbl(tec), ha="right", va="center",
+                fontsize=8.5, fontweight="bold", color=cor(tec))
+        ax.text(xs[-1] + 0.06, ys[-1], f"{lbl(tec)}", ha="left", va="center",
+                fontsize=8.5, fontweight="bold", color=cor(tec))
+
+    ax.set_yticks(range(1, n_tec + 1))
+    ax.set_ylim(n_tec + 0.5, 0.5)   # invertido: 1 (melhor) no topo
+    ax.set_ylabel("Posicao no ranking de desempenho  (1 = melhor)")
+    ax.set_xticks(x)
+    ax.set_xticklabels([v.rsplit("_", 1)[-1] for v in volumes_ok], fontsize=11)
+    ax.set_xlim(-0.9, len(volumes_ok) - 0.1 + 0.9)
+    ax.set_xlabel("Volume de dados")
+    ax.set_title("Evolucao do ranking de desempenho com o volume de dados\n"
+                 "(Entropy-Weight + TOPSIS, sobre queries skippable)",
+                 fontsize=13, fontweight="bold")
+    ax.grid(axis="y", alpha=0.25)
+    fig.tight_layout()
+    png_path = os.path.join(out_dir, "comparacao_volumes_ranking.png")
+    fig.savefig(png_path, dpi=140, bbox_inches="tight")
+    plt.close()
+
+    print(f"\n  Comparacao de volumes guardada:")
+    print(f"    {csv_path}")
+    print(f"    {png_path}")
+    print(f"\n  Ranking por volume:")
+    piv = df_cmp.pivot(index="tecnica", columns="volume", values="rank")
+    piv = piv.reindex([t for t in ordem_tecnicas])[volumes_ok]
+    print(piv.to_string())
+    return df_cmp
+
+
+def comparar_latencia_volumes(nomes, out_dir=None):
+    """
+    Desenha a evolucao do SCORE DE LATENCIA com o volume de dados, em dois
+    paineis (queries skippable e full-scan).
+
+    O score de latencia e a latencia media de cada tecnica reescalada para
+    [0, 1], em que 1 = mais rapida e 0 = mais lenta. A normalizacao e
+    POR VOLUME (cada volume e reescalado contra o seu proprio min/max), pelo
+    que o foco e a POSICAO RELATIVA das tecnicas dentro de cada volume, e nao
+    a degradacao absoluta. Linhas estaveis entre volumes indicam que a ordem
+    das tecnicas nao muda com a escala; cruzamentos indicam reordenacoes.
+
+    Formula por regime r e volume v:
+        score(t, v) = (Lmax_{r,v} - L(t, v)) / (Lmax_{r,v} - Lmin_{r,v})
+    onde Lmin/Lmax sao calculados dentro do proprio volume v.
+    """
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    nomes = _ordenar_volumes(nomes)
+    CORES = {"P1_Range":"#6B7280","P2_Quantis":"#0EA5E9","P3_Gini":"#0F766E",
+             "P4_SOP":"#D97706","P5_Zorder":"#7C3AED","P6_Hilbert":"#9333EA",
+             "P7_AQWA":"#DC2626","P8_QUILTS":"#E11D48","P9_CompSort":"#65A30D"}
+    def cor(t): return CORES.get(t, "#64748B")
+    def lbl(t): return t.replace("_", "-")
+
+    # lat[regime][tecnica][volume] = latencia media
+    regimes = ["skippable", "full_scan"]
+    lat = {r: {} for r in regimes}
+    volumes_ok = []
+    for nome in nomes:
+        caminho = _csv_mais_recente_de(nome)
+        if not caminho:
+            print(f"  [aviso] sem CSV para {nome} — ignorado")
+            continue
+        df = pd.read_csv(caminho)
+        if "tipo_acesso" not in df.columns:
+            print(f"  [aviso] {nome} sem coluna tipo_acesso — ignorado")
+            continue
+        volumes_ok.append(nome)
+        for r in regimes:
+            sub = df[df["tipo_acesso"] == r]
+            med = sub.groupby("particao_id")["lat_media_ms"].mean()
+            for tec, v in med.items():
+                lat[r].setdefault(tec, {})[nome] = float(v)
+
+    if len(volumes_ok) < 2:
+        print("  [erro] sao precisos pelo menos 2 volumes com tipo_acesso.")
+        return None
+
+    # min/max POR VOLUME e por regime (normalizacao relativa dentro de cada volume)
+    extremos = {r: {} for r in regimes}   # extremos[r][volume] = (lo, hi)
+    for r in regimes:
+        for v in volumes_ok:
+            vals = [lat[r][tec][v] for tec in lat[r] if v in lat[r][tec]]
+            extremos[r][v] = (min(vals), max(vals)) if vals else (0.0, 1.0)
+
+    def score(r, v, l):
+        lo, hi = extremos[r][v]
+        return 1.0 if hi == lo else (hi - l) / (hi - lo)
+
+    fig, axes = plt.subplots(1, 2, figsize=(15, 6), sharey=True)
+    titulos = {"skippable": "Queries SKIPPABLE", "full_scan": "Queries FULL-SCAN"}
+    x = list(range(len(volumes_ok)))
+    tecnicas = [t for t in ORDEM_TECNICAS if t in lat["skippable"] or t in lat["full_scan"]]
+
+    # Estilo distinto por tecnica: todas as linhas SOLIDAS; a desambiguacao
+    # vem da cor + forma do marcador + preenchimento (cheio/oco). Isto separa
+    # linhas de cor parecida (P5/P6 roxos, P7/P8 vermelhos) sem poluir com
+    # tracejados.
+    ESTILO = {
+        "P1_Range":    dict(marker="o", fill=True),
+        "P2_Quantis":  dict(marker="s", fill=False),
+        "P3_Gini":     dict(marker="D", fill=True),
+        "P4_SOP":      dict(marker="^", fill=False),
+        "P5_Zorder":   dict(marker="v", fill=True),
+        "P6_Hilbert":  dict(marker="P", fill=False),
+        "P7_AQWA":     dict(marker="X", fill=True),
+        "P8_QUILTS":   dict(marker="*", fill=False),
+        "P9_CompSort": dict(marker="h", fill=True),
+    }
+
+    for ax, r in zip(axes, regimes):
+        for tec in tecnicas:
+            if tec not in lat[r]:
+                continue
+            ys = [score(r, v, lat[r][tec][v]) for v in volumes_ok if v in lat[r][tec]]
+            xs = [i for i, v in enumerate(volumes_ok) if v in lat[r][tec]]
+            est = ESTILO.get(tec, dict(marker="o", fill=True))
+            c = cor(tec)
+            ax.plot(xs, ys, "-", color=c, lw=2, marker=est["marker"],
+                    markersize=9, label=lbl(tec),
+                    markerfacecolor=(c if est["fill"] else "white"),
+                    markeredgecolor=c, markeredgewidth=1.6)
+        ax.set_title(titulos[r], fontsize=12, fontweight="bold")
+        ax.set_xticks(x)
+        ax.set_xticklabels([v.rsplit("_", 1)[-1] for v in volumes_ok], fontsize=11)
+        ax.set_xlabel("Volume de dados")
+        ax.grid(alpha=0.25)
+        ax.set_ylim(-0.05, 1.05)
+        ax.margins(x=0.08)   # espaco para os marcadores nas pontas
+
+    axes[0].set_ylabel("Score de latencia relativo  (1 = mais rapida do volume)")
+    axes[1].legend(fontsize=8, loc="center left", bbox_to_anchor=(1.02, 0.5),
+                   title="Tecnica")
+    fig.suptitle("Evolucao da posicao relativa de latencia com o volume de dados\n"
+                 "(normalizacao por volume — foco na ordem das tecnicas, nao na degradacao absoluta)",
+                 fontsize=13, fontweight="bold", y=1.04)
+    fig.tight_layout()
+
+    out_dir = out_dir or RESULTADOS_PATH
+    os.makedirs(out_dir, exist_ok=True)
+    png = os.path.join(out_dir, "comparacao_volumes_latencia.png")
+    fig.savefig(png, dpi=140, bbox_inches="tight")
+    plt.close()
+    print(f"\n  Score de latencia por volume guardado:\n    {png}")
+    return png
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Scoring Entropy-Weight + TOPSIS")
     ap.add_argument("--dataset", default=None, help="filtrar um dataset")
     ap.add_argument("--csv", default=None, help="caminho explicito de um CSV bruto")
+    ap.add_argument("--comparar-volumes", default=None,
+                    help="lista de datasets-volume separados por virgula "
+                         "(ex.: normal_1x,normal_5x,normal_25x)")
     args = ap.parse_args()
+
+    # Modo comparacao de volumes
+    if args.comparar_volumes:
+        nomes = [s.strip() for s in args.comparar_volumes.split(",") if s.strip()]
+        comparar_volumes(nomes)
+        comparar_latencia_volumes(nomes)
+        raise SystemExit(0)
 
     df = pd.read_csv(args.csv) if args.csv else _carregar_csv()
     datasets = [args.dataset] if args.dataset else (
