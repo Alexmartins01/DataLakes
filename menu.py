@@ -11,6 +11,7 @@ Le a configuracao de src/config.py ao abrir e permite:
 """
 import os
 import sys
+import glob
 import subprocess
 import importlib.util
 from datetime import datetime
@@ -18,6 +19,7 @@ from datetime import datetime
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 SRC  = os.path.join(RAIZ, "src")
 CONFIG_PATH = os.path.join(SRC, "config.py")
+RESULTADOS = os.path.join(RAIZ, "resultados", "completo")
 
 PIPELINE = [
     ("gerar_batch.py",           "Gerar fonte BATCH (transacoes) -> Bronze"),
@@ -134,12 +136,84 @@ def correr_tudo(env_extra=None):
     print(f"{C.BOLD}{C.CYAN}{'='*60}{C.RESET}")
 
 # ── Estudo de escalabilidade (multiplos volumes) ─────────────
+def _pipeline_de_um_volume(nome, nb, ns, nr, etiqueta=""):
+    """Corre o pipeline (sem visualizacoes/scoring) para UM volume."""
+    passos_com_arg = {"silver.py", "construir_matrices.py",
+                      "benchmark_completo.py", "validar_skipping.py"}
+    env_vol = {
+        "DL_N_REGISTOS":  str(nb),
+        "DL_N_STREAMING": str(ns),
+        "DL_N_REVIEWS":   str(nr),
+        "DL_DATASETS_OVERRIDE": nome,
+    }
+    falhas = []
+    for f, d in PIPELINE:
+        if f in ("scoring.py", "visualizacoes.py"):
+            continue   # correm a parte, sobre os resultados ja gravados
+        args = ["--dataset", nome] if f in passos_com_arg else None
+        ok = correr_script(f, f"[{nome}]{etiqueta} {d}", env_extra=env_vol, args_extra=args)
+        if not ok:
+            falhas.append(f"{nome}:{f}")
+            if input(f"\n{C.YELLOW}Falhou. Continuar? [s/N] {C.RESET}").strip().lower() != "s":
+                break
+    return falhas
+
+
+def correr_volume_individual(cfg):
+    """
+    Permite escolher UM volume e correr o pipeline apenas para esse volume.
+    Os resultados ficam gravados (bruto_<nome>_<ts>.csv); a comparacao entre
+    volumes pode ser feita depois, pela opcao 'C', sem re-executar nada.
+    """
+    try:
+        volumes = cfg.volumes_a_processar()
+    except Exception as e:
+        print(f"{C.RED}[ERRO] config.volumes_a_processar() indisponivel: {e}{C.RESET}")
+        input(f"\n{C.DIM}Enter para continuar...{C.RESET}")
+        return
+
+    print(f"\n{C.BOLD}{C.CYAN}{'='*60}{C.RESET}")
+    print(f"{C.BOLD}{C.CYAN}  Correr UM volume{C.RESET}")
+    print(f"{C.BOLD}{C.CYAN}{'='*60}{C.RESET}")
+    for i, (nome, nb, ns, nr) in enumerate(volumes, 1):
+        total = nb + ns + nr
+        ja = "  " + C.GREEN + "(ja tem resultados)" + C.RESET if _tem_resultados(nome) else ""
+        print(f"  {C.BOLD}{i}{C.RESET}  {nome:14s} {C.DIM}~{total:,} registos{C.RESET}{ja}")
+    print(f"  {C.BOLD}0{C.RESET}  Voltar")
+
+    esc = input(f"\n{C.BOLD}Volume a correr: {C.RESET}").strip()
+    if esc in ("0", ""):
+        return
+    try:
+        idx = int(esc) - 1
+        nome, nb, ns, nr = volumes[idx]
+    except (ValueError, IndexError):
+        print(f"{C.RED}Opcao invalida.{C.RESET}")
+        input(f"\n{C.DIM}Enter para continuar...{C.RESET}")
+        return
+
+    print(f"\n{C.BOLD}{C.MAG}{'━'*60}{C.RESET}")
+    print(f"{C.BOLD}{C.MAG}  VOLUME: {nome}  (~{nb+ns+nr:,} registos){C.RESET}")
+    print(f"{C.BOLD}{C.MAG}{'━'*60}{C.RESET}")
+    inicio = datetime.now()
+    falhas = _pipeline_de_um_volume(nome, nb, ns, nr)
+
+    # graficos deste volume (leitura do CSV que acabou de ser gravado)
+    correr_script("visualizacoes.py", f"Graficos de {nome}",
+                  args_extra=["--dataset", nome])
+
+    dur = (datetime.now() - inicio).total_seconds()
+    print(f"\n{C.BOLD}{C.CYAN}{'='*60}{C.RESET}")
+    if falhas:
+        print(f"{C.YELLOW}Terminou com falhas: {', '.join(falhas)}{C.RESET}")
+    else:
+        print(f"{C.GREEN}Volume {nome} completo em {dur/60:.1f} min{C.RESET}")
+    print(f"{C.DIM}Para comparar volumes ja corridos, usa a opcao 'C'.{C.RESET}")
+    print(f"{C.BOLD}{C.CYAN}{'='*60}{C.RESET}")
+
+
 def correr_estudo_volumes(cfg):
-    """
-    Corre o pipeline completo para cada multiplicador de volume definido em
-    config.VOLUME_MULTIPLICADORES, gerando datasets independentes com sufixo
-    (normal_1x, normal_5x, normal_25x). No fim, o scoring compara os volumes.
-    """
+    """Corre o pipeline para TODOS os volumes, um a seguir ao outro."""
     try:
         volumes = cfg.volumes_a_processar()
     except Exception as e:
@@ -151,16 +225,9 @@ def correr_estudo_volumes(cfg):
     print(f"{C.BOLD}{C.CYAN}  Estudo de escalabilidade — {len(volumes)} volumes{C.RESET}")
     print(f"{C.BOLD}{C.CYAN}{'='*60}{C.RESET}")
     for nome, nb, ns, nr in volumes:
-        total = nb + ns + nr
-        print(f"  {C.BOLD}{nome}{C.RESET}: batch={nb:,} stream={ns:,} reviews={nr:,} "
-              f"{C.DIM}(~{total:,} registos){C.RESET}")
+        print(f"  {C.BOLD}{nome}{C.RESET}: {C.DIM}~{nb+ns+nr:,} registos{C.RESET}")
     if input(f"\n{C.YELLOW}Isto pode demorar bastante. Continuar? [s/N] {C.RESET}").strip().lower() != "s":
         return
-
-    # Passos que recebem o dataset por --dataset (silver em diante)
-    passos_com_arg = {"silver.py", "construir_matrices.py",
-                      "benchmark_completo.py", "validar_skipping.py"}
-    geradores = set(GERADORES)
 
     inicio = datetime.now()
     falhas = []
@@ -168,34 +235,9 @@ def correr_estudo_volumes(cfg):
         print(f"\n{C.BOLD}{C.MAG}{'━'*60}{C.RESET}")
         print(f"{C.BOLD}{C.MAG}  VOLUME {vi}/{len(volumes)}: {nome}{C.RESET}")
         print(f"{C.BOLD}{C.MAG}{'━'*60}{C.RESET}")
+        falhas += _pipeline_de_um_volume(nome, nb, ns, nr, f" [{vi}/{len(volumes)}]")
 
-        # env para os geradores: volume + qual dataset gerar
-        env_vol = {
-            "DL_N_REGISTOS":  str(nb),
-            "DL_N_STREAMING": str(ns),
-            "DL_N_REVIEWS":   str(nr),
-            "DL_DATASETS_OVERRIDE": nome,
-        }
-
-        for f, d in PIPELINE:
-            # scoring/visualizacoes correm so no fim, sobre todos os volumes
-            if f in ("scoring.py", "visualizacoes.py"):
-                continue
-            args = ["--dataset", nome] if f in passos_com_arg else None
-            ok = correr_script(f, f"[{nome}] {d}", env_extra=env_vol, args_extra=args)
-            if not ok:
-                falhas.append(f"{nome}:{f}")
-                if input(f"\n{C.YELLOW}Falhou. Continuar? [s/N] {C.RESET}").strip().lower() != "s":
-                    break
-
-    # Visualizacoes e scoring sobre todos os volumes de uma vez
-    print(f"\n{C.BOLD}{C.MAG}{'━'*60}{C.RESET}")
-    print(f"{C.BOLD}{C.MAG}  ANALISE COMPARATIVA (todos os volumes){C.RESET}")
-    print(f"{C.BOLD}{C.MAG}{'━'*60}{C.RESET}")
-    nomes_vol = ",".join(n for n, *_ in volumes)
-    correr_script("visualizacoes.py", "Graficos por volume", env_extra=None)
-    correr_script("scoring.py", "Comparacao de scores entre volumes",
-                  args_extra=["--comparar-volumes", nomes_vol])
+    comparar_volumes_existentes(cfg, silencioso=True)
 
     dur = (datetime.now() - inicio).total_seconds()
     print(f"\n{C.BOLD}{C.CYAN}{'='*60}{C.RESET}")
@@ -204,6 +246,59 @@ def correr_estudo_volumes(cfg):
     else:
         print(f"{C.GREEN}Estudo de volumes completo em {dur/60:.1f} min{C.RESET}")
     print(f"{C.BOLD}{C.CYAN}{'='*60}{C.RESET}")
+
+
+def _tem_resultados(nome):
+    """Ha CSV de resultados para este dataset?"""
+    padrao = os.path.join(RESULTADOS, f"bruto_{nome}_*.csv")
+    return bool(glob.glob(padrao))
+
+
+def comparar_volumes_existentes(cfg, silencioso=False):
+    """
+    Compara os volumes que JA TEM resultados gravados, sem re-executar o
+    pipeline. Gera os graficos de cada volume e os dois graficos de
+    comparacao (ranking do score e posicao relativa de latencia).
+    """
+    try:
+        volumes = [v[0] for v in cfg.volumes_a_processar()]
+    except Exception:
+        volumes = []
+
+    com_res = [n for n in volumes if _tem_resultados(n)]
+    sem_res = [n for n in volumes if not _tem_resultados(n)]
+
+    if not silencioso:
+        print(f"\n{C.BOLD}{C.CYAN}{'='*60}{C.RESET}")
+        print(f"{C.BOLD}{C.CYAN}  Comparacao entre volumes (sem re-executar){C.RESET}")
+        print(f"{C.BOLD}{C.CYAN}{'='*60}{C.RESET}")
+        for n in volumes:
+            marca = f"{C.GREEN}●{C.RESET}" if n in com_res else f"{C.RED}○{C.RESET}"
+            estado = "resultados encontrados" if n in com_res else "SEM resultados — corre-o primeiro"
+            print(f"  {marca} {n:14s} {C.DIM}{estado}{C.RESET}")
+
+    if len(com_res) < 2:
+        print(f"\n{C.RED}[ERRO] Sao precisos pelo menos 2 volumes com resultados.{C.RESET}")
+        if sem_res:
+            print(f"{C.DIM}Em falta: {', '.join(sem_res)}. Usa a opcao 'U' para os correr.{C.RESET}")
+        if not silencioso:
+            input(f"\n{C.DIM}Enter para continuar...{C.RESET}")
+        return
+
+    if sem_res and not silencioso:
+        print(f"\n{C.YELLOW}Aviso: {', '.join(sem_res)} sem resultados; "
+              f"a comparacao usara apenas {', '.join(com_res)}.{C.RESET}")
+        if input(f"{C.YELLOW}Continuar assim? [s/N] {C.RESET}").strip().lower() != "s":
+            return
+
+    print(f"\n{C.BOLD}{C.MAG}{'━'*60}{C.RESET}")
+    print(f"{C.BOLD}{C.MAG}  ANALISE COMPARATIVA: {', '.join(com_res)}{C.RESET}")
+    print(f"{C.BOLD}{C.MAG}{'━'*60}{C.RESET}")
+    correr_script("visualizacoes.py", "Graficos por volume")
+    correr_script("scoring.py", "Comparacao entre volumes",
+                  args_extra=["--comparar-volumes", ",".join(com_res)])
+    if not silencioso:
+        print(f"\n{C.GREEN}Comparacao concluida.{C.RESET}")
 def menu_datasets(cfg):
     disp = getattr(cfg, "DATASETS_DISPONIVEIS", [])
     print(f"\n{C.BOLD}Escolher conjunto(s) de dados{C.RESET}\n")
@@ -311,7 +406,10 @@ def mostrar_menu(cfg):
     print(f"\n  {C.GREEN}{C.BOLD}T{C.RESET}  Correr TUDO (pipeline completo, 1 volume)")
     mults = getattr(cfg, "VOLUME_MULTIPLICADORES", [1, 5, 25])
     mult_txt = "/".join(f"{m}x" for m in mults)
-    print(f"  {C.GREEN}{C.BOLD}V{C.RESET}  Estudo de ESCALABILIDADE (volumes {mult_txt})\n")
+    print(f"\n  {C.BOLD}{C.CYAN}Estudo de escalabilidade ({mult_txt}):{C.RESET}")
+    print(f"  {C.GREEN}{C.BOLD}U{C.RESET}  Correr UM volume (a escolher)")
+    print(f"  {C.GREEN}{C.BOLD}V{C.RESET}  Correr TODOS os volumes de seguida")
+    print(f"  {C.GREEN}{C.BOLD}K{C.RESET}  COMPARAR volumes ja corridos {C.DIM}(nao re-executa){C.RESET}\n")
     for i, (f, d) in enumerate(PIPELINE, 1):
         existe = os.path.isfile(os.path.join(SRC, f))
         marca = f"{C.GREEN}●{C.RESET}" if existe else f"{C.RED}○{C.RESET}"
@@ -364,6 +462,12 @@ def main():
             if not pausa_voltar(): break
         elif esc == "v":
             correr_estudo_volumes(cfg)
+            if not pausa_voltar(): break
+        elif esc == "u":
+            correr_volume_individual(cfg)
+            if not pausa_voltar(): break
+        elif esc == "k":
+            comparar_volumes_existentes(cfg)
             if not pausa_voltar(): break
         elif esc.isdigit() and 1 <= int(esc) <= len(PIPELINE):
             f, d = PIPELINE[int(esc) - 1]

@@ -17,6 +17,8 @@ import sys
 import glob
 import json
 import time
+import base64
+import hashlib
 import logging
 from datetime import datetime
 
@@ -243,6 +245,276 @@ def estimar_skipping_partition(pasta, query, n_total, partition_cols):
     pct_skip = round((1 - bytes_lidos / bytes_total) * 100, 1)
     return max(1, n_lidos), max(0.0, pct_skip)
 
+
+# ═══════════════════════════════════════════════════════════════
+# SKIPPING POR INDICE (I1..I4)
+#
+# O indice actua DENTRO dos ficheiros que a particao nao descartou,
+# ao nivel de ROW GROUP. O skipping total de uma combinacao P×I e:
+#
+#   total = 1 - (fracao_lida_particao × fracao_lida_indice)
+#
+# ou seja, o indice so pode podar o que sobrou depois do particionamento.
+# Cada funcao devolve a FRACAO DE ROW GROUPS que tem de ser lida (0..1);
+# 1.0 = o indice nao descarta nada.
+# ═══════════════════════════════════════════════════════════════
+
+def _extrair_predicados(sql):
+    """
+    Extrai predicados por coluna do SQL, incluindo igualdades E intervalos.
+    Devolve {col: {"eq": [valores], "min": x, "max": y}}.
+
+    Estende o _extrair_valores_filtro (que so via igualdades), porque as
+    zone maps e o column sketch dependem de predicados de intervalo.
+    """
+    import re
+    preds = {}
+    for col in COLUNAS_QUERY:
+        if col.lower() not in sql.lower():
+            continue
+        p = {}
+        # igualdade / IN
+        vals = _extrair_valores_filtro(sql, col)
+        if vals:
+            p["eq"] = [str(v) for v in vals]
+        # BETWEEN a AND b
+        m = re.search(rf"\b{col}\s+between\s+([\d.]+)\s+and\s+([\d.]+)", sql, re.I)
+        if m:
+            p["min"], p["max"] = float(m.group(1)), float(m.group(2))
+        else:
+            # comparacoes simples: col > x, col >= x, col < y, col <= y
+            for op, chave in ((">=", "min"), (">", "min"), ("<=", "max"), ("<", "max")):
+                mm = re.search(rf"\b{col}\s*{re.escape(op)}\s*([\d.]+)", sql)
+                if mm:
+                    p[chave] = float(mm.group(1))
+        if p:
+            preds[col] = p
+    return preds
+
+
+def _carregar_sidecar(pasta):
+    """Le o sidecar de indice de uma variante (o primeiro _idx_*.json que existir)."""
+    for nome in ("_idx_zonemaps.json", "_idx_bitmap.json",
+                 "_idx_bloom.json", "_idx_colsketch.json"):
+        caminho = os.path.join(pasta, nome)
+        if os.path.isfile(caminho):
+            try:
+                with open(caminho) as fh:
+                    return json.load(fh)
+            except Exception as e:
+                log.warning(f"    sidecar ilegivel ({nome}): {e}")
+                return None
+    return None
+
+
+def _skip_zonemaps(idx, preds):
+    """
+    Zone maps: um row group e descartado se o intervalo [min, max] de alguma
+    coluna filtrada nao intersecta o predicado.
+    """
+    zonas = idx.get("zonas", [])
+    if not zonas or not preds:
+        return 1.0
+    lidos = 0
+    for z in zonas:
+        manter = True
+        for col, p in preds.items():
+            st = z["cols"].get(col)
+            if not st or st["min"] is None:
+                continue
+            lo, hi = st["min"], st["max"]
+            # predicado de intervalo
+            if "min" in p and _num(hi) is not None and _num(hi) < p["min"]:
+                manter = False; break
+            if "max" in p and _num(lo) is not None and _num(lo) > p["max"]:
+                manter = False; break
+            # igualdade: o valor tem de cair dentro de [min, max]
+            if "eq" in p:
+                dentro = any(str(lo) <= str(v) <= str(hi) for v in p["eq"])
+                if not dentro:
+                    manter = False; break
+        if manter:
+            lidos += 1
+    return lidos / len(zonas) if zonas else 1.0
+
+
+def _skip_bitmap(idx, preds):
+    """
+    Bitmap: para um predicado de igualdade sobre uma coluna indexada, so se
+    leem os row groups cujo bitmap tem o bit ligado para algum dos valores.
+    """
+    bitmaps = idx.get("bitmaps", {})
+    n_rg = idx.get("n_row_groups", 0)
+    if not n_rg or not bitmaps:
+        return 1.0
+    candidatos = None
+    for col, p in preds.items():
+        if col not in bitmaps or "eq" not in p:
+            continue
+        rgs = set()
+        for v in p["eq"]:
+            rgs.update(bitmaps[col].get(str(v), []))
+        candidatos = rgs if candidatos is None else (candidatos & rgs)
+    if candidatos is None:
+        return 1.0     # nenhum predicado utilizavel por este indice
+    return len(candidatos) / n_rg
+
+
+def _skip_bloom(idx, preds):
+    """
+    Bloom: descarta os row groups cujo filtro responde negativamente ao
+    valor procurado (sem falsos negativos — o descarte e seguro).
+    """
+    filtros = idx.get("filtros", {})
+    n_rg = idx.get("n_row_groups", 0)
+    if not n_rg or not filtros:
+        return 1.0
+    manter = None
+    for col, p in preds.items():
+        if col not in filtros or "eq" not in p:
+            continue
+        rgs = set()
+        for f in filtros[col]:
+            try:
+                bits = bytearray(base64.b64decode(f["bits_b64"]))
+            except Exception:
+                continue
+            m, k = f["m"], f["k"]
+            if any(_bloom_contem(bits, m, k, v) for v in p["eq"]):
+                rgs.add(f["rg"])
+        manter = rgs if manter is None else (manter & rgs)
+    if manter is None:
+        return 1.0
+    return len(manter) / n_rg
+
+
+def _bloom_contem(bits, m, k, valor):
+    """Teste de pertenca (espelha construir_matrices.bloom_contem)."""
+    h = hashlib.md5(str(valor).encode()).digest()
+    h1 = int.from_bytes(h[:8], "little")
+    h2 = int.from_bytes(h[8:], "little") | 1
+    for i in range(k):
+        pos = (h1 + i * h2) % m
+        if not (bits[pos >> 3] >> (pos & 7)) & 1:
+            return False
+    return True
+
+
+def _skip_colsketch(idx, preds):
+    """
+    Column Sketch: o predicado e traduzido para o intervalo de codigos
+    correspondente; descartam-se os row groups cujo conjunto de codigos nao
+    intersecta esse intervalo. Como o mapa preserva a ordenacao, isto
+    funciona tanto para igualdade como para intervalos, e de forma robusta
+    a distribuicao (os codigos sao equi-ocupados).
+    """
+    mapas = idx.get("mapas", {})
+    sketches = idx.get("sketches", [])
+    if not sketches or not mapas:
+        return 1.0
+
+    def codigos_do_predicado(col, p):
+        m = mapas.get(col)
+        if not m:
+            return None
+        if m["tipo"] == "numerico":
+            fr = m["fronteiras"]
+            import bisect
+            lo_c = bisect.bisect_right(fr, p["min"]) if "min" in p else 0
+            hi_c = bisect.bisect_right(fr, p["max"]) if "max" in p else len(fr)
+            if "eq" in p:
+                cs = set()
+                for v in p["eq"]:
+                    vv = _num(v)
+                    if vv is not None:
+                        cs.add(bisect.bisect_right(fr, vv))
+                return cs
+            return set(range(lo_c, hi_c + 1))
+        vmap = m["valores"]
+        if "eq" in p:
+            return {vmap[str(v)] for v in p["eq"] if str(v) in vmap}
+        return None
+
+    lidos = 0
+    for s in sketches:
+        manter = True
+        for col, p in preds.items():
+            alvo = codigos_do_predicado(col, p)
+            if not alvo:
+                continue
+            presentes = s["cols"].get(col, {}).get("codigos")
+            if presentes is None:
+                continue
+            if not (set(presentes) & alvo):
+                manter = False
+                break
+        if manter:
+            lidos += 1
+    return lidos / len(sketches) if sketches else 1.0
+
+
+def _num(v):
+    """Converte para float se possivel, senao None."""
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+_SKIP_POR_TIPO = {
+    "zonemaps":  _skip_zonemaps,
+    "bitmap":    _skip_bitmap,
+    "bloom":     _skip_bloom,
+    "colsketch": _skip_colsketch,
+}
+
+
+def estimar_skipping_indice(pasta, query):
+    """
+    Fracao de row groups que o INDICE obriga a ler (0..1), dentro do que a
+    particao ja nao descartou. 1.0 = o indice nao acrescenta skipping.
+    Devolve tambem o tipo de indice, para diagnostico.
+    """
+    idx = _carregar_sidecar(pasta)
+    if not idx:
+        return 1.0, None
+    fn = _SKIP_POR_TIPO.get(idx.get("tipo"))
+    if not fn:
+        return 1.0, idx.get("tipo")
+    preds = _extrair_predicados(query["sql"])
+    if not preds:
+        return 1.0, idx.get("tipo")
+    try:
+        frac = fn(idx, preds)
+    except Exception as e:
+        log.warning(f"    skipping de indice falhou ({idx.get('tipo')}): {e}")
+        return 1.0, idx.get("tipo")
+    return max(0.0, min(1.0, frac)), idx.get("tipo")
+
+
+def estimar_skipping_total(pasta, query, n_total, partition_cols):
+    """
+    Skipping combinado de PARTICAO + INDICE.
+
+    A particao descarta ficheiros; o indice descarta row groups dentro dos
+    ficheiros restantes. As fracoes lidas multiplicam-se:
+
+        frac_lida_total = frac_lida_particao × frac_lida_indice
+        skipping_total% = (1 - frac_lida_total) × 100
+
+    Devolve (n_ficheiros_lidos, pct_skipping_total, pct_skipping_particao,
+             pct_skipping_indice, tipo_indice).
+    """
+    n_lidos, pct_part = estimar_skipping_partition(pasta, query, n_total, partition_cols)
+    frac_part = 1.0 - (pct_part / 100.0)
+
+    frac_idx, tipo = estimar_skipping_indice(pasta, query)
+    pct_idx = round((1.0 - frac_idx) * 100, 1)
+
+    frac_total = frac_part * frac_idx
+    pct_total = round((1.0 - frac_total) * 100, 1)
+    return n_lidos, max(0.0, pct_total), pct_part, max(0.0, pct_idx), tipo
+
 def _medir_motor(motor, sql_template, pasta, n_runs):
     """Aquece e cronometra n_runs execucoes num dado motor. Devolve lista de ms."""
     motor.aquecer(sql_template, pasta)
@@ -276,13 +548,19 @@ def executar_query(pasta, query, meta, n_runs=N_RUNS, motores=None):
     if not lats_ok:
         return None
 
-    # Calcular skipping
+    # Calcular skipping: particao (ficheiros) × indice (row groups)
     if "SOP" in p_id:
         uv = carregar_union_vectors(pasta)
-        _, _, pct_skip = calcular_skipping_sop(uv, query)
-        n_lidos = max(1, int(n_total * (1 - pct_skip / 100)))
+        _, _, pct_part = calcular_skipping_sop(uv, query)
+        n_lidos = max(1, int(n_total * (1 - pct_part / 100)))
+        # o indice actua na mesma sobre o que a particao SOP nao descartou
+        frac_idx, tipo_idx = estimar_skipping_indice(pasta, query)
+        pct_idx = round((1.0 - frac_idx) * 100, 1)
+        frac_total = (1.0 - pct_part / 100.0) * frac_idx
+        pct_skip = round((1.0 - frac_total) * 100, 1)
     else:
-        n_lidos, pct_skip = estimar_skipping_partition(pasta, query, n_total, partition_cols)
+        (n_lidos, pct_skip, pct_part,
+         pct_idx, tipo_idx) = estimar_skipping_total(pasta, query, n_total, partition_cols)
 
     return {
         "lat_media":         round(np.mean(lats_ok), 2),
@@ -292,7 +570,10 @@ def executar_query(pasta, query, meta, n_runs=N_RUNS, motores=None):
         "n_runs_ok":         len(lats_ok),
         "n_ficheiros_lidos": n_lidos,
         "n_ficheiros_total": n_total,
-        "pct_skipping":      pct_skip,
+        "pct_skipping":      pct_skip,     # total (particao × indice)
+        "pct_skip_particao": pct_part,     # contributo so da particao
+        "pct_skip_indice":   pct_idx,      # contributo so do indice
+        "tipo_indice":       tipo_idx,
         "motor_principal":   nomes[0],
         # tempos por motor (lat_cpu, lat_gpu quando aplicavel)
         **{f"lat_{nm}_ms": round(float(np.mean(lst)), 2)
@@ -352,13 +633,18 @@ def benchmark_dataset(nome, motores):
                 "ficheiros_lidos": metricas["n_ficheiros_lidos"],
                 "ficheiros_total": metricas["n_ficheiros_total"],
                 "pct_skipping":    metricas["pct_skipping"],
+                "pct_skip_particao": metricas.get("pct_skip_particao", metricas["pct_skipping"]),
+                "pct_skip_indice":   metricas.get("pct_skip_indice", 0.0),
+                "tipo_indice":       metricas.get("tipo_indice", None),
                 "tamanho_mb":      meta.get("tamanho_mb", 0),
-                "tempo_build_s":   meta.get("tempo_build_s", None),
                 "skew_cv":         meta.get("skew_cv", None),
                 "skew_max_min":    meta.get("skew_max_min", None),
                 "n_particoes":     meta.get("n_ficheiros", None),
             })
-            log.info(f"    {combo_nome} {q['id']}: {metricas['lat_media']:.1f}ms | {metricas['pct_skipping']:.0f}% skip")
+            log.info(f"    {combo_nome} {q['id']}: {metricas['lat_media']:.1f}ms | "
+                     f"{metricas['pct_skipping']:.0f}% skip "
+                     f"(part {metricas.get('pct_skip_particao', 0):.0f}% × "
+                     f"idx {metricas.get('pct_skip_indice', 0):.0f}%)")
 
     return pd.DataFrame(resultados)
 

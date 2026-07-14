@@ -146,7 +146,7 @@ def motor_efetivo():
 # Quando True, o benchmark usa apenas a indexacao baseline (I1_ZoneMaps)
 # e foca-se na comparacao entre tecnicas de PARTICIONAMENTO.
 # Util para reproduzir um setup focado so no particionamento.
-SO_PARTICIONAMENTO = True       # True = ignora I2..I5, usa so I1 baseline
+SO_PARTICIONAMENTO = False
 
 # Indexacao baseline usada quando SO_PARTICIONAMENTO = True
 INDEXACAO_BASELINE = "I1_ZoneMaps"
@@ -156,4 +156,4 @@ INDEXACAO_BASELINE = "I1_ZoneMaps"
 # particionamento (escrita Parquet simples, sem bloom/bitmap/sidecars),
 # em vez das 45 combinacoes P×I. Util para a primeira fase do estudo,
 # focada exclusivamente no particionamento.
-SEM_INDEXACAO = True
+SEM_INDEXACAO = False

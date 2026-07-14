@@ -4,7 +4,7 @@ Aplica a matriz completa P×I (9×5=45 combinacoes) a cada um dos 5 datasets.
 
 Estrutura de saida:
   data/experiments/
-    normal/matrix/P1_Range_I1_ZoneMaps/  ...  P9_CompSort_I5_ExtSkip/
+    normal/matrix/P1_Range_I1_ZoneMaps/  ...  P9_CompSort_I4_ColSketch/
     bt_g1/matrix/  (idem)
     bt_g2/matrix/  (idem)
     bt_g3/matrix/  (idem)
@@ -18,6 +18,9 @@ import sys
 import glob
 import json
 import time
+import math
+import base64
+import hashlib
 import logging
 from collections import Counter
 from datetime import datetime
@@ -182,62 +185,21 @@ def gini(series, max_null_pct=0.5):
 def p1_range(df):
     return df.copy(), ["ano", "mes"], None
 
-def p2_equidepth(df, n=12):
-    """
-    Equi-depth partitioning (particionamento por quantis) ao longo do eixo
-    temporal.
-
-    Fundamentacao:
-      Piatetsky-Shapiro, G. & Connell, C. "Accurate Estimation of the
-      Number of Tuples Satisfying a Condition", SIGMOD 1984, pp. 256-276
-      — artigo seminal do histograma equi-depth.
-      Muralikrishna, M. & DeWitt, D. "Equi-depth histograms for estimating
-      selectivity factors for multi-dimensional queries", SIGMOD 1988 —
-      extensao multidimensional.
-
-    Ideia (fiel ao artigo): dividir o dominio de um atributo em subintervalos
-    consecutivos tais que cada subintervalo contenha aproximadamente o mesmo
-    NUMERO de tuplos (igual profundidade), em contraste com o equi-width
-    (intervalos de igual largura). E uma base classica de particionamento
-    paralelo de bases de dados.
-
-    Implementacao: usa pd.qcut sobre o timestamp convertido a inteiro (ns
-    desde a epoch). qcut calcula fronteiras de quantil reais e e robusto a
-    empates via duplicates="drop". Tuplos sem timestamp valido vao para uma
-    particao propria (n_eq, "sem data"), em vez de poluir um bucket valido.
-    """
+def p2_quantis(df, n=12):
     df = df.copy()
-    ts = pd.to_datetime(df["timestamp"], errors="coerce")
-    df["ano"] = ts.dt.year.astype("Int64")
-
-    valido = ts.notna()
-    # valor numerico monotono no tempo (ns desde a epoch) para o qcut.
-    # .astype("int64") sobre datetime64 da os nanossegundos; mascaramos
-    # os NaT para NaN para o qcut os ignorar.
-    ts_int = pd.Series(np.nan, index=df.index, dtype="float64")
-    ts_int.loc[valido] = ts[valido].astype("int64").astype("float64")
-
-    # Equi-depth: n bins de igual frequencia. duplicates="drop" lida com
-    # timestamps repetidos (datas discretas) sem rebentar; pode devolver
-    # menos de n bins se houver muitos empates — comportamento correto do
-    # equi-depth quando o dominio tem massa concentrada.
-    try:
-        cats = pd.qcut(ts_int[valido], q=n, labels=False, duplicates="drop")
-    except Exception:
-        # fallback defensivo: se qcut falhar (ex. < n valores distintos),
-        # cai para rank-based em n grupos.
-        r = ts_int[valido].rank(method="first")
-        cats = (r / (len(r) + 1) * n).astype(int).clip(0, n - 1)
-
-    n_bins = int(pd.Series(cats).max()) + 1 if len(cats) else 0
-    particao = pd.Series(n_bins, index=df.index, dtype=int)  # nulos -> bucket extra
-    particao.loc[valido] = pd.Series(cats, index=df.index[valido]).astype(int)
-    df["particao_equidepth"] = particao.values
-
-    log.info(f"    P2 equi-depth: {n_bins} bins de igual frequencia "
-             f"(+{int((~valido).sum())} sem data)" if (~valido).any()
-             else f"    P2 equi-depth: {n_bins} bins de igual frequencia")
-    return df, ["ano", "particao_equidepth"], None
+    df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce")
+    df_s = df.dropna(subset=["timestamp"]).sort_values("timestamp")
+    n_total = len(df_s)
+    chunk = max(1, n_total // n)
+    limites = [df_s.iloc[min(i * chunk, n_total - 1)]["timestamp"] for i in range(1, n)]
+    def atribuir(ts):
+        if pd.isna(ts): return n
+        for i, lim in enumerate(limites):
+            if ts <= lim: return i
+        return n - 1
+    df["particao_quantil"] = df["timestamp"].apply(atribuir)
+    df["ano"] = pd.to_datetime(df["timestamp"], errors="coerce").dt.year.astype("Int64")
+    return df, ["ano", "particao_quantil"], None
 
 def p3_gini(df):
     candidatas = [c for c in COLS_BAIXA_CARD + COLS_TEMPORAIS if c in df.columns]
@@ -476,7 +438,7 @@ def p9_compsort(df):
 
 PARTICOES = {
     "P1_Range":    (p1_range,    "Range manual (ano/mes)"),
-    "P2_Quantis":  (p2_equidepth, "Equi-depth (quantis) — Piatetsky-Shapiro & Connell"),
+    "P2_Quantis":  (p2_quantis,  "Quantis — Jigsaw"),
     "P3_Gini":     (p3_gini,     "Gini Impurity — data-driven"),
     "P4_SOP":      (p4_sop,      "SOP — workload-driven"),
     "P5_Zorder":   (p5_zorder,   "Z-order — multi-dimensional"),
@@ -487,71 +449,303 @@ PARTICOES = {
 }
 
 # ═══════════════════════════════════════════════════════════════
-# TÉCNICAS DE INDEXAÇÃO (mesmas do 07)
+# TÉCNICAS DE INDEXAÇÃO
+#
+# As quatro tecnicas cobrem mecanismos de pruning complementares:
+#   I1 Zone Maps    — estatisticas de intervalo (min/max) por row group
+#   I2 Bitmap       — colunas de baixa cardinalidade (bitmaps por valor)
+#   I3 Bloom        — teste de pertenca em colunas de alta cardinalidade
+#   I4 ColSketch    — predicados robustos independentes da distribuicao
+#
+# Cada tecnica grava um sidecar JSON por variante, com a estrutura do
+# indice ao nivel de ROW GROUP. O benchmark consulta esses sidecars para
+# estimar quanto skipping o indice acrescenta ao da particao (ver
+# benchmark_completo.estimar_skipping_indice).
 # ═══════════════════════════════════════════════════════════════
 
-def i1_zonemaps(df, path, partition_cols, aux=None):
-    escrever_parquet(df, path, partition_cols, row_group_size=50_000)
+RG_SIZE_INDEX = 50_000     # row group de referencia para todos os indices
 
-def i2_bloom_std(df, path, partition_cols, aux=None):
-    bloom_cols = [c for c in COLS_ALTA_CARD if c in df.columns]
-    escrever_parquet(df, path, partition_cols, bloom_cols=bloom_cols,
-                     bloom_fpp=0.01, row_group_size=50_000)
 
-def i3_bloom_adaptativo(df, path, partition_cols, aux=None):
-    bloom_config = {}
-    for col in df.columns:
-        n_vals = df[col].nunique()
-        if n_vals > 50_000:
-            bloom_config[col] = 0.001
-        elif n_vals > 1_000:
-            bloom_config[col] = 0.01
-    bloom_cols = list(bloom_config.keys())
-    fpp = min(bloom_config.values()) if bloom_config else 0.01
-    escrever_parquet(df, path, partition_cols, bloom_cols=bloom_cols,
-                     bloom_fpp=fpp, row_group_size=30_000)
-
-def i4_bitmap(df, path, partition_cols, aux=None):
-    df = df.copy()
-    sort_bitmap = [c for c in COLS_BAIXA_CARD if c in df.columns]
-    sidecar = {col: sorted(df[col].dropna().unique().tolist()) for col in sort_bitmap}
-    escrever_parquet(df, path, partition_cols,
-                     sort_cols=sort_bitmap, row_group_size=10_000)
-    with open(os.path.join(path, "_bitmap_sidecar.json"), "w") as fh:
-        json.dump(sidecar, fh, indent=2, default=str)
-
-def i5_ext_skipping(df, path, partition_cols, aux=None):
-    escrever_parquet(df, path, partition_cols, row_group_size=25_000)
-    sidecar = {"row_groups": []}
-    rg_size = 25_000
+def _row_groups(df, rg_size=RG_SIZE_INDEX):
+    """Divide o df em blocos do tamanho de um row group."""
     for i in range(0, len(df), rg_size):
-        chunk = df.iloc[i:i + rg_size]
-        rg_stats = {"rows": len(chunk), "columns": {}}
+        yield i // rg_size, df.iloc[i:i + rg_size]
+
+
+# ── I1 · ZONE MAPS ───────────────────────────────────────────────
+def i1_zonemaps(df, path, partition_cols, aux=None):
+    """
+    Zone maps: indexacao por estatisticas de intervalo.
+
+    Fundamentacao: Melnik et al., "Dremel: A Decade of Interactive SQL
+    Analysis at Web Scale", PVLDB 13(12), 2020 — o formato do Dremel e
+    auto-descritivo, embebendo em cada ficheiro metadados derivados,
+    incluindo os INTERVALOS DE VALORES das colunas, usados para descartar
+    blocos que nao podem satisfazer um predicado.
+
+    Implementacao: para cada row group, guarda-se o minimo, o maximo e a
+    contagem de nulos de cada coluna. Um predicado sobre uma coluna permite
+    descartar todos os row groups cujo intervalo [min, max] nao intersecta
+    o intervalo procurado. E o mecanismo classico de zone map / min-max
+    pruning.
+    """
+    escrever_parquet(df, path, partition_cols, row_group_size=RG_SIZE_INDEX)
+
+    zonas = []
+    for rg_id, chunk in _row_groups(df):
+        stats = {}
         for col in df.columns:
-            if df[col].dtype == object:
-                n_vals = chunk[col].nunique()
-                stats = {"null_count": int(chunk[col].isna().sum()), "distinct_count": int(n_vals)}
-                if n_vals <= 20:
-                    stats["value_list"] = sorted(chunk[col].dropna().unique().tolist())
-                else:
-                    stats["min"] = str(chunk[col].dropna().min()) if not chunk[col].dropna().empty else None
-                    stats["max"] = str(chunk[col].dropna().max()) if not chunk[col].dropna().empty else None
+            s = chunk[col].dropna()
+            if s.empty:
+                stats[col] = {"min": None, "max": None, "nulls": int(chunk[col].isna().sum())}
+                continue
+            if pd.api.types.is_numeric_dtype(s):
+                stats[col] = {"min": float(s.min()), "max": float(s.max()),
+                              "nulls": int(chunk[col].isna().sum())}
             else:
-                num = pd.to_numeric(chunk[col], errors="coerce").dropna()
-                stats = {"null_count": int(chunk[col].isna().sum()),
-                         "min": float(num.min()) if not num.empty else None,
-                         "max": float(num.max()) if not num.empty else None}
-            rg_stats["columns"][col] = stats
-        sidecar["row_groups"].append(rg_stats)
-    with open(os.path.join(path, "_ext_skipping.json"), "w") as fh:
-        json.dump(sidecar, fh, default=str)
+                stats[col] = {"min": str(s.min()), "max": str(s.max()),
+                              "nulls": int(chunk[col].isna().sum())}
+        zonas.append({"rg": rg_id, "rows": len(chunk), "cols": stats})
+
+    with open(os.path.join(path, "_idx_zonemaps.json"), "w") as fh:
+        json.dump({"tipo": "zonemaps", "rg_size": RG_SIZE_INDEX,
+                   "n_row_groups": len(zonas), "zonas": zonas}, fh, default=str)
+
+
+# ── I2 · BITMAP ─────────────────────────────────────────────────
+def i2_bitmap(df, path, partition_cols, aux=None):
+    """
+    Bitmap index sobre colunas de BAIXA CARDINALIDADE.
+
+    Fundamentacao: Chan & Ioannidis, "Bitmap Index Design and Evaluation",
+    SIGMOD 1998; e a variante comprimida Roaring usada no Druid (Wang et
+    al., "Optimizing Druid with Roaring Bitmaps"). A ideia central de um
+    bitmap index e manter, para cada valor distinto de uma coluna, um vetor
+    de bits que marca em que posicoes esse valor ocorre — permitindo
+    resolver predicados de igualdade por operacoes bitwise, e sendo
+    eficiente precisamente quando a cardinalidade e baixa (poucos vetores).
+
+    Implementacao: para cada coluna de baixa cardinalidade, constroi-se um
+    bitmap por valor distinto, ao nivel de ROW GROUP: o bit i indica se o
+    valor ocorre no row group i. Os bitmaps sao guardados como listas de
+    row groups (equivalente a um bitmap esparso, na linha da compressao
+    Roaring, que armazena apenas os blocos com bits ativos, em vez do vetor
+    denso). Um predicado de igualdade permite descartar todos os row groups
+    cujo bit esta a 0.
+    """
+    cols = [c for c in COLS_BAIXA_CARD if c in df.columns]
+    escrever_parquet(df, path, partition_cols, sort_cols=cols,
+                     row_group_size=RG_SIZE_INDEX)
+
+    # bitmaps[col][valor] = [row groups onde o valor ocorre]
+    bitmaps = {c: {} for c in cols}
+    n_rg = 0
+    for rg_id, chunk in _row_groups(df):
+        n_rg += 1
+        for c in cols:
+            for v in chunk[c].dropna().unique():
+                bitmaps[c].setdefault(str(v), []).append(rg_id)
+
+    # densidade: fracao de row groups em que cada valor ocorre (diagnostico)
+    card = {c: len(bitmaps[c]) for c in cols}
+
+    with open(os.path.join(path, "_idx_bitmap.json"), "w") as fh:
+        json.dump({"tipo": "bitmap", "rg_size": RG_SIZE_INDEX,
+                   "n_row_groups": n_rg, "cardinalidade": card,
+                   "bitmaps": bitmaps}, fh, default=str)
+
+
+# ── I3 · BLOOM FILTER ────────────────────────────────────────────
+def _bloom_params(n, fpp):
+    """
+    Parametros otimos de um filtro de Bloom (Bloom, 1970):
+        m = -n * ln(p) / (ln 2)^2      (bits)
+        k = (m / n) * ln 2             (funcoes de hash)
+    onde n = nº de elementos, p = taxa de falsos positivos desejada.
+    """
+    if n <= 0:
+        return 8, 1
+    m = int(math.ceil(-n * math.log(fpp) / (math.log(2) ** 2)))
+    k = max(1, int(round((m / n) * math.log(2))))
+    return max(m, 8), k
+
+
+def _bloom_hashes(valor, m, k):
+    """k posicoes de bit para um valor (double hashing sobre MD5)."""
+    h = hashlib.md5(str(valor).encode()).digest()
+    h1 = int.from_bytes(h[:8], "little")
+    h2 = int.from_bytes(h[8:], "little") | 1   # impar, para boa dispersao
+    return [(h1 + i * h2) % m for i in range(k)]
+
+
+def _bloom_add(bits, m, k, valor):
+    """Insere um valor: liga os k bits correspondentes (bits empacotados)."""
+    for pos in _bloom_hashes(valor, m, k):
+        bits[pos >> 3] |= (1 << (pos & 7))
+
+
+def bloom_contem(bits, m, k, valor):
+    """
+    Testa a pertenca. Devolve False => o valor DE CERTEZA nao esta
+    (sem falsos negativos, garantia do artigo de Bloom); True => pode
+    estar (sujeito a falsos positivos, com a taxa p configurada).
+    """
+    for pos in _bloom_hashes(valor, m, k):
+        if not (bits[pos >> 3] >> (pos & 7)) & 1:
+            return False
+    return True
+
+
+def i3_bloom(df, path, partition_cols, aux=None):
+    """
+    Filtro de Bloom sobre colunas de ALTA CARDINALIDADE.
+
+    Fundamentacao: Bloom, B. H., "Space/Time Trade-offs in Hash Coding with
+    Allowable Errors", CACM 13(7), 1970. O filtro e uma estrutura
+    probabilistica compacta que responde a testes de pertenca com falsos
+    positivos mas SEM falsos negativos: se responder "nao esta", o valor
+    de certeza nao esta, o que permite descartar blocos com seguranca.
+    O artigo formaliza o trade-off entre o espaco (m bits), o tempo (k
+    funcoes de hash) e a taxa de erro admissivel (p).
+
+    Implementacao: constroi-se um filtro por (coluna de alta cardinalidade,
+    row group), dimensionado pelas formulas otimas do artigo para
+    p = 1%. O filtro e guardado como a lista de posicoes de bits ativas
+    (representacao esparsa, para o sidecar ser legivel e compacto). Um
+    predicado de igualdade sobre a coluna permite descartar todos os row
+    groups cujo filtro responde negativamente.
+    """
+    cols = [c for c in COLS_ALTA_CARD if c in df.columns]
+    escrever_parquet(df, path, partition_cols, row_group_size=RG_SIZE_INDEX)
+
+    FPP = 0.01
+    filtros = {c: [] for c in cols}
+    params = {}
+    n_rg = 0
+    for rg_id, chunk in _row_groups(df):
+        n_rg += 1
+        for c in cols:
+            vals = chunk[c].dropna().unique()
+            m, k = _bloom_params(len(vals), FPP)
+            params[c] = {"m": m, "k": k, "fpp": FPP}
+            # vetor de bits compacto: 1 bit por posicao, empacotado em bytes
+            bits = bytearray((m + 7) // 8)
+            for v in vals:
+                _bloom_add(bits, m, k, v)
+            filtros[c].append({
+                "rg": rg_id, "m": m, "k": k,
+                "bits_b64": base64.b64encode(bytes(bits)).decode("ascii"),
+            })
+
+    with open(os.path.join(path, "_idx_bloom.json"), "w") as fh:
+        json.dump({"tipo": "bloom", "rg_size": RG_SIZE_INDEX,
+                   "n_row_groups": n_rg, "params": params,
+                   "filtros": filtros}, fh, default=str)
+
+
+# ── I4 · COLUMN SKETCH ──────────────────────────────────────────
+def i4_colsketch(df, path, partition_cols, aux=None):
+    """
+    Column Sketch: acelerador de scan robusto a distribuicao.
+
+    Fundamentacao: Hentschel, Kester & Idreos, "Column Sketches: A Scan
+    Accelerator for Rapid and Robust Predicate Evaluation", SIGMOD 2018.
+    Um Column Sketch aplica uma COMPRESSAO COM PERDA valor-a-valor, mapeando
+    os valores da coluna base para codigos de largura fixa mais pequenos
+    numa coluna auxiliar ("sketched column"). O mapa preserva a ordenacao,
+    o que permite avaliar predicados (igualdade e intervalo) diretamente
+    sobre os codigos: a maioria dos valores e decidida afirmativa ou
+    negativamente sem tocar nos dados base, e so os casos ambiguos — os que
+    caem no codigo de fronteira do predicado — exigem verificacao. O ganho
+    e independente da seletividade, da distribuicao e do clustering dos
+    dados, ao contrario de zone maps ou bitmaps.
+
+    Implementacao: usa-se um codigo de b = 8 bits (256 codigos). O mapa de
+    compressao e construido por QUANTIS da coluna (equi-depth), de modo a
+    que cada codigo receba aproximadamente o mesmo numero de valores — e a
+    forma de garantir que os codigos sao sempre informativos independente-
+    mente da distribuicao, como o artigo requer. Por row group guarda-se o
+    conjunto de codigos presentes; um predicado e traduzido para o intervalo
+    de codigos correspondente e descartam-se os row groups sem intersecao.
+    """
+    B_BITS = 8
+    N_CODES = 2 ** B_BITS
+
+    escrever_parquet(df, path, partition_cols, row_group_size=RG_SIZE_INDEX)
+
+    # colunas indexaveis: numericas + baixa/alta cardinalidade relevantes
+    cols = [c for c in df.columns
+            if c in COLS_BAIXA_CARD + COLS_ALTA_CARD
+            or pd.api.types.is_numeric_dtype(df[c])]
+    cols = [c for c in cols if c not in ("registo_id",)]
+
+    mapas = {}    # col -> fronteiras do mapa de compressao
+    for c in cols:
+        s = df[c].dropna()
+        if s.empty:
+            continue
+        if pd.api.types.is_numeric_dtype(s):
+            # mapa por quantis: preserva a ordem e equilibra a ocupacao
+            qs = np.linspace(0, 1, N_CODES + 1)[1:-1]
+            fronteiras = np.unique(np.quantile(s.astype(float), qs)).tolist()
+            mapas[c] = {"tipo": "numerico", "fronteiras": fronteiras}
+        else:
+            # categorico: codigo por ordem lexicografica (preserva ordem)
+            vals = sorted(s.astype(str).unique())
+            # se houver mais valores que codigos, agrupam-se em buckets iguais
+            if len(vals) <= N_CODES:
+                mapas[c] = {"tipo": "categorico",
+                            "valores": {v: i for i, v in enumerate(vals)}}
+            else:
+                passo = math.ceil(len(vals) / N_CODES)
+                mapas[c] = {"tipo": "categorico_bucket", "passo": passo,
+                            "valores": {v: i // passo for i, v in enumerate(vals)}}
+
+    def codificar(col, serie):
+        m = mapas.get(col)
+        if m is None:
+            return None
+        if m["tipo"] == "numerico":
+            return np.searchsorted(m["fronteiras"],
+                                   serie.dropna().astype(float).values, side="right")
+        vmap = m["valores"]
+        return np.array([vmap.get(str(v), -1) for v in serie.dropna()])
+
+    # por row group: conjunto de codigos presentes em cada coluna
+    sketches = []
+    n_rg = 0
+    for rg_id, chunk in _row_groups(df):
+        n_rg += 1
+        entry = {"rg": rg_id, "rows": len(chunk), "cols": {}}
+        for c in mapas:
+            codes = codificar(c, chunk[c])
+            if codes is None or len(codes) == 0:
+                continue
+            entry["cols"][c] = {"min": int(np.min(codes)), "max": int(np.max(codes)),
+                                "codigos": sorted(set(int(x) for x in np.unique(codes)))}
+        sketches.append(entry)
+
+    with open(os.path.join(path, "_idx_colsketch.json"), "w") as fh:
+        json.dump({"tipo": "colsketch", "bits": B_BITS, "n_codigos": N_CODES,
+                   "rg_size": RG_SIZE_INDEX, "n_row_groups": n_rg,
+                   "mapas": mapas, "sketches": sketches}, fh, default=str)
+
+
+def _sem_indice(df, path, partition_cols, aux=None):
+    """
+    Escrita Parquet simples, sem construir qualquer indice adicional.
+    Usada apenas no modo SEM_INDEXACAO=True (fase focada so no
+    particionamento), em que nao ha matriz P×I. Nao e uma tecnica de
+    indexacao: nao produz sidecar nem estrutura auxiliar.
+    """
+    escrever_parquet(df, path, partition_cols, row_group_size=RG_SIZE_INDEX)
+
 
 INDEXACOES = {
-    "I1_ZoneMaps":   (i1_zonemaps,        "Zone maps — baseline"),
-    "I2_Bloom":      (i2_bloom_std,       "Bloom filters standard"),
-    "I3_AdaptBloom": (i3_bloom_adaptativo,"Adaptive Learned Bloom"),
-    "I4_Bitmap":     (i4_bitmap,          "Bitmap / Roaring Bitmap"),
-    "I5_ExtSkip":    (i5_ext_skipping,    "Extensible Data Skipping"),
+    "I1_ZoneMaps":  (i1_zonemaps,  "Zone maps — estatisticas de intervalo (Dremel)"),
+    "I2_Bitmap":    (i2_bitmap,    "Bitmap — baixa cardinalidade (Chan & Ioannidis / Roaring)"),
+    "I3_Bloom":     (i3_bloom,     "Bloom filter — alta cardinalidade (Bloom, 1970)"),
+    "I4_ColSketch": (i4_colsketch, "Column Sketch — robusto a distribuicao (Hentschel et al.)"),
 }
 
 # ═══════════════════════════════════════════════════════════════
@@ -591,18 +785,41 @@ def calcular_skew_ratio(path):
 def construir_matriz_dataset(nome, df):
     """
     Aplica as combinacoes de tecnicas ao dataset.
-    - Modo normal: 45 combinacoes P×I.
+    - Modo normal: matriz P×I (9 particoes × 4 indices = 36 combinacoes).
     - SEM_INDEXACAO=True: apenas as 9 tecnicas de particionamento,
-      com escrita Parquet simples (sem bloom/bitmap/sidecars de indice).
+      com escrita Parquet simples (sem sidecars de indice).
     """
     matrix_path = os.path.join(GOLD_PATH, nome, "matrix")
     os.makedirs(matrix_path, exist_ok=True)
 
-    # Em modo sem indexacao, so a "indexacao" baseline (escrita simples)
+    # Em modo sem indexacao: escrita simples, sem construir indices
     if SEM_INDEXACAO:
-        indexacoes_usar = {"SemIndex": (i1_zonemaps, "Sem indexacao (escrita Parquet simples)")}
+        indexacoes_usar = {"SemIndex": (_sem_indice, "Sem indexacao (escrita Parquet simples)")}
     else:
         indexacoes_usar = INDEXACOES
+
+    # ── Limpar combinacoes OBSOLETAS ────────────────────────────
+    # O benchmark percorre TODAS as pastas da matrix. Se ficarem pastas de
+    # execucoes anteriores (ex.: tecnicas de indexacao entretanto removidas),
+    # elas seriam testadas na mesma, poluindo os resultados com combinacoes
+    # que ja nao existem. Aqui removem-se as que nao correspondem a nenhuma
+    # combinacao atual.
+    esperadas = {
+        (p_id if SEM_INDEXACAO else f"{p_id}_{i_id}")
+        for p_id in PARTICOES
+        for i_id in indexacoes_usar
+    }
+    obsoletas = []
+    for d in os.scandir(matrix_path):
+        if d.is_dir() and not d.name.startswith("_") and d.name not in esperadas:
+            obsoletas.append(d.path)
+    if obsoletas:
+        import shutil
+        log.warning(f"  A remover {len(obsoletas)} combinacao(oes) obsoleta(s) "
+                    f"de execucoes anteriores:")
+        for p in obsoletas:
+            log.warning(f"    - {os.path.basename(p)}")
+            shutil.rmtree(p, ignore_errors=True)
 
     total = len(PARTICOES) * len(indexacoes_usar)
     done = 0

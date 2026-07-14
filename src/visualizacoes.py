@@ -50,6 +50,36 @@ CORES = {
 def cor(p): return CORES.get(p, "#64748B")
 def lbl(p): return p.replace("_", "-")
 
+# ── Indexacao (fase 3) ───────────────────────────────────────────
+# Cores das 4 tecnicas de indexacao, usadas nos graficos de barras
+# agrupadas (uma barra por indice, dentro do grupo de cada particao).
+CORES_IDX = {
+    "SemIndex":    "#94A3B8",   # cinzento — sem indexacao
+    "I1_ZoneMaps": "#0EA5E9",   # azul
+    "I2_Bitmap":   "#16A34A",   # verde
+    "I3_Bloom":    "#D97706",   # laranja
+    "I4_ColSketch":"#7C3AED",   # roxo
+}
+ORDEM_IDX = ["SemIndex", "I1_ZoneMaps", "I2_Bitmap", "I3_Bloom", "I4_ColSketch"]
+
+def cor_idx(i): return CORES_IDX.get(i, "#64748B")
+def lbl_idx(i): return i.replace("_", "-")
+
+def indices_presentes(df):
+    """Lista ordenada dos indices presentes no DataFrame."""
+    if "indexacao_id" not in df.columns:
+        return []
+    vistos = set(df["indexacao_id"].dropna().unique())
+    ordenados = [i for i in ORDEM_IDX if i in vistos]
+    return ordenados + [i for i in sorted(vistos) if i not in ORDEM_IDX]
+
+def tem_indexacao(df):
+    """
+    True se o dataset foi corrido com a matriz P×I (mais do que um indice).
+    Quando so ha 'SemIndex' (fase 1/2), os graficos mantem a forma antiga.
+    """
+    return len(indices_presentes(df)) > 1
+
 # ═══════════════════════════════════════════════════════════════
 def carregar_dados(datasets=None):
     """
@@ -760,6 +790,219 @@ def score_ranking_custo(df, nome, ts):
 
 
 # ═══════════════════════════════════════════════════════════════
+# GRAFICOS COM INDEXACAO (fase 3 — matriz P × I)
+#
+# Quando o dataset tem mais do que um indice, os graficos de barras passam
+# a BARRAS AGRUPADAS: um grupo por tecnica de particionamento, com uma
+# barra por tecnica de indexacao dentro do grupo — o efeito do indice sobre
+# cada particao fica visivel de imediato.
+#
+# As tabelas-resumo passam a um HEATMAP por metrica (particao × indexacao).
+# ═══════════════════════════════════════════════════════════════
+
+def _barras_agrupadas(df, nome, ts, *, coluna, fname, titulo, ylabel,
+                      menor_melhor=True, fmt="{:.1f}", filtro=None,
+                      agregacao="mean"):
+    """Barras agrupadas: x = particao; dentro do grupo, uma barra por indice."""
+    base = df if filtro is None else filtro(df)
+    if base.empty or coluna not in base.columns:
+        return
+    parts = ordenar_particoes(base["particao_id"].unique())
+    idxs = indices_presentes(base)
+    if not parts or not idxs:
+        return
+
+    piv = (base.groupby(["particao_id", "indexacao_id"])[coluna]
+               .agg(agregacao).unstack("indexacao_id"))
+    piv = piv.reindex(index=parts, columns=idxs)
+
+    n_g, n_b = len(parts), len(idxs)
+    largura = 0.8 / n_b
+    x = np.arange(n_g)
+
+    fig, ax = plt.subplots(figsize=(max(12, 1.6 * n_g), 6.4))
+    for j, i_id in enumerate(idxs):
+        vals = piv[i_id].values
+        pos = x - 0.4 + largura * (j + 0.5)
+        ax.bar(pos, vals, largura * 0.92, label=lbl_idx(i_id),
+               color=cor_idx(i_id), edgecolor="black", linewidth=0.5, alpha=0.92)
+        for xi, v in zip(pos, vals):
+            if not np.isnan(v):
+                ax.text(xi, v, fmt.format(v), ha="center", va="bottom",
+                        fontsize=6.5, rotation=90)
+
+    if piv.notna().any().any():
+        st = piv.stack()
+        p_b, i_b = (st.idxmin() if menor_melhor else st.idxmax())
+        v_b = st.min() if menor_melhor else st.max()
+        jb, gb = idxs.index(i_b), parts.index(p_b)
+        ax.annotate(f"★ {lbl(p_b)} + {lbl_idx(i_b)}\n{fmt.format(v_b)}",
+                    xy=(gb - 0.4 + largura * (jb + 0.5), v_b),
+                    xytext=(0, 26), textcoords="offset points",
+                    ha="center", fontsize=8, fontweight="bold",
+                    bbox=dict(boxstyle="round,pad=0.3", fc="#FEF3C7", ec="#D97706"),
+                    arrowprops=dict(arrowstyle="->", color="#D97706"))
+
+    ax.set_xticks(x)
+    ax.set_xticklabels([lbl(p) for p in parts], rotation=20, ha="right", fontsize=9)
+    ax.set_ylabel(ylabel)
+    ax.set_title(f"{titulo}  [{DATASET_LABELS.get(nome, nome)}]",
+                 fontsize=12, fontweight="bold")
+    ax.legend(title="Indexacao", fontsize=8, title_fontsize=8.5,
+              ncol=min(len(idxs), 5), loc="upper center",
+              bbox_to_anchor=(0.5, -0.14), frameon=False)
+    ax.grid(axis="y", alpha=0.3)
+    fig.tight_layout()
+    p = os.path.join(VIS_PATH, f"{fname}_{nome}_{ts}.png")
+    fig.savefig(p, dpi=140, bbox_inches="tight")
+    plt.close()
+    log.info(f"  {os.path.basename(p)}")
+
+
+def m1_latencia_idx(df, nome, ts):
+    """M1 com indexacao: latencia por particao × indice, separada por regime."""
+    base = df[df.get("perfil_latencia", "normal") == "normal"] if "perfil_latencia" in df else df
+    if "tipo_acesso" not in base.columns:
+        _barras_agrupadas(base, nome, ts, coluna="lat_media_ms",
+                          fname="M1_latencia",
+                          titulo="M1 · Query Latency por particao × indexacao",
+                          ylabel="Latencia media (ms) — menor e melhor")
+        return
+    for regime, fname, titulo in (
+        ("skippable", "M1_latencia_skippable",
+         "M1 · Latency (queries SKIPPABLE) por particao × indexacao"),
+        ("full_scan", "M1_latencia_fullscan",
+         "M1 · Latency (queries FULL-SCAN) por particao × indexacao"),
+    ):
+        _barras_agrupadas(base, nome, ts, coluna="lat_media_ms",
+                          fname=fname, titulo=titulo,
+                          ylabel="Latencia media (ms) — menor e melhor",
+                          filtro=lambda d, r=regime: d[d["tipo_acesso"] == r])
+
+
+def m2_skew_idx(df, nome, ts):
+    """M2 com indexacao. O skew e propriedade da PARTICAO: as barras dentro
+    de cada grupo devem ser identicas — o grafico torna isso evidente."""
+    _barras_agrupadas(df, nome, ts, coluna="skew_cv",
+                      fname="M2_skew",
+                      titulo="M2 · Data Skew Ratio (CV) por particao × indexacao",
+                      ylabel="Skew (CV) — menor e mais equilibrado",
+                      fmt="{:.2f}")
+
+
+def m3_skipping_idx(df, nome, ts):
+    """M3 com indexacao: skipping TOTAL (particao × indice)."""
+    f = (lambda d: d[d["tipo_acesso"] == "skippable"]) if "tipo_acesso" in df.columns else None
+    _barras_agrupadas(df, nome, ts, coluna="pct_skipping",
+                      fname="M3_skipping",
+                      titulo="M3 · Data Skipping total por particao × indexacao",
+                      ylabel="Data skipping (%) — maior e melhor",
+                      menor_melhor=False, fmt="{:.0f}", filtro=f)
+
+
+def m3d_contributo_indice(df, nome, ts):
+    """Contributo ISOLADO do indice (alem do que a particao ja descartou)."""
+    if "pct_skip_indice" not in df.columns:
+        return
+    f = (lambda d: d[d["tipo_acesso"] == "skippable"]) if "tipo_acesso" in df.columns else None
+    _barras_agrupadas(df, nome, ts, coluna="pct_skip_indice",
+                      fname="M3d_contributo_indice",
+                      titulo="M3d · Contributo do INDICE para o skipping (alem da particao)",
+                      ylabel="Skipping acrescentado pelo indice (%)",
+                      menor_melhor=False, fmt="{:.0f}", filtro=f)
+
+
+def m4_custo_idx(df, nome, ts):
+    """M4 com indexacao: tempo de construcao e espaco, por particao × indice."""
+    _barras_agrupadas(df, nome, ts, coluna="tempo_build_s",
+                      fname="M4_custo_tempo",
+                      titulo="M4 · Tempo de construcao por particao × indexacao",
+                      ylabel="Tempo de construcao (s) — menor e melhor", fmt="{:.0f}")
+    _barras_agrupadas(df, nome, ts, coluna="tamanho_mb",
+                      fname="M4_custo_espaco",
+                      titulo="M4 · Espaco em disco por particao × indexacao",
+                      ylabel="Espaco (MB) — menor e melhor", fmt="{:.0f}")
+
+
+def _heatmap_metrica(df, nome, ts, *, coluna, fname, titulo, unidade,
+                     menor_melhor=True, fmt="{:.1f}", filtro=None,
+                     agregacao="mean"):
+    """Heatmap particao (linhas) × indexacao (colunas) para uma metrica."""
+    base = df if filtro is None else filtro(df)
+    if base.empty or coluna not in base.columns:
+        return
+    parts = ordenar_particoes(base["particao_id"].unique())
+    idxs = indices_presentes(base)
+    piv = (base.groupby(["particao_id", "indexacao_id"])[coluna]
+               .agg(agregacao).unstack("indexacao_id"))
+    piv = piv.reindex(index=parts, columns=idxs)
+    if piv.empty or not piv.notna().any().any():
+        return
+
+    # verde = bom, vermelho = mau (invertido conforme a metrica)
+    cmap_use = "RdYlGn_r" if menor_melhor else "RdYlGn"
+
+    fig, ax = plt.subplots(figsize=(1.5 * len(idxs) + 4.5, 0.58 * len(parts) + 2.8))
+    im = ax.imshow(piv.values.astype(float), cmap=cmap_use, aspect="auto")
+
+    vmin, vmax = np.nanmin(piv.values), np.nanmax(piv.values)
+    for i in range(len(parts)):
+        for j in range(len(idxs)):
+            v = piv.values[i, j]
+            if v is None or (isinstance(v, float) and np.isnan(v)):
+                ax.text(j, i, "—", ha="center", va="center", fontsize=9, color="#94A3B8")
+                continue
+            rel = (v - vmin) / (vmax - vmin) if vmax > vmin else 0.5
+            escuro = rel > 0.75 or rel < 0.25
+            ax.text(j, i, fmt.format(v), ha="center", va="center", fontsize=8.5,
+                    fontweight="bold", color="white" if escuro else "black")
+
+    st = piv.stack()
+    p_b, i_b = (st.idxmin() if menor_melhor else st.idxmax())
+    ax.add_patch(plt.Rectangle((idxs.index(i_b) - 0.5, parts.index(p_b) - 0.5), 1, 1,
+                               fill=False, edgecolor="#111827", linewidth=2.5))
+
+    ax.set_xticks(range(len(idxs)))
+    ax.set_xticklabels([lbl_idx(i) for i in idxs], rotation=20, ha="right", fontsize=9)
+    ax.set_yticks(range(len(parts)))
+    ax.set_yticklabels([lbl(p) for p in parts], fontsize=9)
+    ax.set_xlabel("Tecnica de indexacao")
+    ax.set_ylabel("Tecnica de particionamento")
+    seta = "menor = melhor" if menor_melhor else "maior = melhor"
+    ax.set_title(f"{titulo}  [{DATASET_LABELS.get(nome, nome)}]\n"
+                 f"{seta} · caixa preta = melhor combinacao",
+                 fontsize=11.5, fontweight="bold")
+    plt.colorbar(im, label=unidade)
+    fig.tight_layout()
+    p = os.path.join(VIS_PATH, f"{fname}_{nome}_{ts}.png")
+    fig.savefig(p, dpi=140, bbox_inches="tight")
+    plt.close()
+    log.info(f"  {os.path.basename(p)}")
+
+
+def tabelas_resumo_idx(df, nome, ts):
+    """Uma tabela (heatmap) por metrica: particao × indexacao."""
+    so_skip = (lambda d: d[d["tipo_acesso"] == "skippable"]) if "tipo_acesso" in df.columns else None
+    _heatmap_metrica(df, nome, ts, coluna="lat_media_ms",
+                     fname="tabela_latencia",
+                     titulo="Latencia media (queries skippable)",
+                     unidade="Latencia (ms)", fmt="{:.1f}", filtro=so_skip)
+    _heatmap_metrica(df, nome, ts, coluna="pct_skipping",
+                     fname="tabela_skipping",
+                     titulo="Data skipping total",
+                     unidade="Skipping (%)", menor_melhor=False, fmt="{:.0f}",
+                     filtro=so_skip)
+    _heatmap_metrica(df, nome, ts, coluna="skew_cv",
+                     fname="tabela_skew",
+                     titulo="Data skew (CV)",
+                     unidade="Skew (CV)", fmt="{:.2f}")
+    _heatmap_metrica(df, nome, ts, coluna="tamanho_mb",
+                     fname="tabela_espaco",
+                     titulo="Espaco em disco",
+                     unidade="Espaco (MB)", fmt="{:.0f}")
+
+
+# ═══════════════════════════════════════════════════════════════
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
@@ -780,16 +1023,32 @@ if __name__ == "__main__":
         df_d = df[df["dataset"] == nome]
         if df_d.empty:
             log.warning(f"[{nome}] sem dados"); continue
-        log.info(f"\n[{nome.upper()}]")
-        m1_latencia(df_d, nome, ts)
-        m1b_latencia_heatmap(df_d, nome, ts)
-        m1c_latencia_multiplos(df_d, nome, ts)
-        m2_skew(df_d, nome, ts)
-        m3_skipping(df_d, nome, ts)
-        m3b_skipping_heatmap(df_d, nome, ts)
-        m3c_skipping_multiplos(df_d, nome, ts)
-        m4_custo(df_d, nome, ts)
-        tabela_resumo(df_d, nome, ts)
+
+        com_idx = tem_indexacao(df_d)
+        modo = f"matriz P×I ({len(indices_presentes(df_d))} indices)" if com_idx \
+               else "so particionamento"
+        log.info(f"\n[{nome.upper()}]  modo: {modo}")
+
+        if com_idx:
+            # ── Fase 3: barras agrupadas por indice + tabelas P×I ──
+            m1_latencia_idx(df_d, nome, ts)
+            m2_skew_idx(df_d, nome, ts)
+            m3_skipping_idx(df_d, nome, ts)
+            m3d_contributo_indice(df_d, nome, ts)
+            m4_custo_idx(df_d, nome, ts)
+            tabelas_resumo_idx(df_d, nome, ts)
+        else:
+            # ── Fases 1/2: so particionamento ──
+            m1_latencia(df_d, nome, ts)
+            m1b_latencia_heatmap(df_d, nome, ts)
+            m1c_latencia_multiplos(df_d, nome, ts)
+            m2_skew(df_d, nome, ts)
+            m3_skipping(df_d, nome, ts)
+            m3b_skipping_heatmap(df_d, nome, ts)
+            m3c_skipping_multiplos(df_d, nome, ts)
+            m4_custo(df_d, nome, ts)
+            tabela_resumo(df_d, nome, ts)
+
         validacao_skipping(nome, ts)
         score_ranking(df_d, nome, ts)
         score_ranking_custo(df_d, nome, ts)
