@@ -189,31 +189,67 @@ def entropy_topsis(matriz, beneficio):
 # CONSTRUIR A MATRIZ DE DECISAO A PARTIR DO CSV BRUTO
 # ═══════════════════════════════════════════════════════════════════════════
 
-def matriz_desempenho(df):
-    """
-    Constroi a matriz de decisao (tecnica × {latencia_ms, skipping_pct}) a
-    partir do DataFrame bruto de um dataset.
+ORDEM_IDX = ["SemIndex", "I1_ZoneMaps", "I2_Bitmap", "I3_Bloom", "I4_ColSketch"]
 
-    O score de desempenho avalia a capacidade de responder a consultas que
-    PODEM beneficiar do particionamento, pelo que ambos os criterios sao
-    calculados apenas sobre as queries SKIPPABLE:
-      - latencia_ms  : media de lat_media_ms sobre queries skippable.
-      - skipping_pct : media de pct_skipping sobre queries skippable.
-    As full-scan leem tudo independentemente do layout (skipping sempre 0 e
-    latencia insensivel a tecnica no que toca a poda), por isso incluí-las
-    enviesaria o score; sao analisadas a parte no grafico M1.
-    """
-    if "tipo_acesso" in df.columns:
-        base = df[df["tipo_acesso"] == "skippable"]
-    else:
-        base = df
-    lat = base.groupby("particao_id")["lat_media_ms"].mean()
-    skip = base.groupby("particao_id")["pct_skipping"].mean()
 
-    M = pd.DataFrame({"latencia_ms": lat, "skipping_pct": skip}).dropna()
+def indices_presentes(df):
+    """Lista ordenada dos indices presentes."""
+    if "indexacao_id" not in df.columns:
+        return []
+    vistos = set(df["indexacao_id"].dropna().unique())
+    return ([i for i in ORDEM_IDX if i in vistos]
+            + [i for i in sorted(vistos) if i not in ORDEM_IDX])
+
+
+def tem_indexacao(df):
+    """True se ha matriz P×I (mais do que um indice)."""
+    return len(indices_presentes(df)) > 1
+
+
+def _chaves_agrupamento(df):
+    """
+    Por que colunas agregar: so a particao (fases 1/2) ou a combinacao
+    particao × indice (fase 3). No segundo caso, cada linha da matriz de
+    decisao e uma COMBINACAO, e o TOPSIS ordena as 36 combinacoes.
+    """
+    return ["particao_id", "indexacao_id"] if tem_indexacao(df) else ["particao_id"]
+
+
+def _ordenar_indice(M, df):
+    """Ordena o indice da matriz pela ordem canonica (particao e depois indice)."""
+    if isinstance(M.index, pd.MultiIndex):
+        idxs = indices_presentes(df)
+        chave = lambda t: (ORDEM_TECNICAS.index(t[0]) if t[0] in ORDEM_TECNICAS else 99,
+                           idxs.index(t[1]) if t[1] in idxs else 99)
+        return M.reindex(sorted(M.index, key=chave))
     ordem = [p for p in ORDEM_TECNICAS if p in M.index]
     extra = [p for p in M.index if p not in ordem]
     return M.reindex(ordem + extra)
+
+
+def matriz_desempenho(df):
+    """
+    Matriz de decisao para o score de desempenho.
+
+    Fases 1/2 (so particionamento): uma linha por tecnica de particao.
+    Fase 3 (matriz P×I): uma linha por COMBINACAO particao × indice — o
+    TOPSIS passa a ordenar as combinacoes, nao as particoes, de modo que
+    o efeito do indice seja captado pelo score.
+
+    Ambos os criterios sao calculados apenas sobre as queries SKIPPABLE:
+      - latencia_ms  : media de lat_media_ms
+      - skipping_pct : media de pct_skipping (total: particao × indice)
+    As full-scan leem tudo independentemente do layout, pelo que incluí-las
+    enviesaria o score.
+    """
+    base = df[df["tipo_acesso"] == "skippable"] if "tipo_acesso" in df.columns else df
+    chaves = _chaves_agrupamento(df)
+
+    lat = base.groupby(chaves)["lat_media_ms"].mean()
+    skip = base.groupby(chaves)["pct_skipping"].mean()
+
+    M = pd.DataFrame({"latencia_ms": lat, "skipping_pct": skip}).dropna()
+    return _ordenar_indice(M, df)
 
 
 # Direcao dos criterios de desempenho de query
@@ -235,27 +271,30 @@ def score_dataset(df):
 
 def matriz_custo(df):
     """
-    Constroi a matriz de decisao (tecnica × criterios de custo) a partir do
-    DataFrame bruto. Cada criterio e uma propriedade da TECNICA (1 valor por
-    tecnica), nao da query, por isso usa-se o primeiro valor por grupo.
+    Matriz de decisao para o score de custo.
+
+    Fases 1/2: uma linha por particao. Fase 3: uma linha por COMBINACAO
+    particao × indice — o indice acrescenta custo (tempo de construcao do
+    proprio indice e espaco do sidecar), pelo que o custo passa a ser
+    propriedade da combinacao, nao so da particao.
 
     Criterios (ambos CUSTO, menor e melhor):
-      - tempo_build_s : tempo de construcao das particoes (s).
-      - tamanho_mb    : espaco em disco ocupado (MB).
+      - tempo_build_s : tempo de construcao (s).
+      - tamanho_mb    : espaco em disco (MB).
 
-    O tempo_build_s so existe se o benchmark foi corrido com a versao que
-    o regista. Se a coluna nao existir (ou for toda nula), a matriz usa
-    apenas o espaco — e quem chama deve avisar o utilizador.
+    Cada criterio e propriedade da variante (1 valor por combinacao), nao da
+    query, por isso usa-se o primeiro valor de cada grupo.
     """
+    chaves = _chaves_agrupamento(df)
     cols_por_tecnica = {}
 
     if "tamanho_mb" in df.columns:
-        mb = df.groupby("particao_id")["tamanho_mb"].first()
+        mb = df.groupby(chaves)["tamanho_mb"].first()
         if mb.notna().any():
             cols_por_tecnica["tamanho_mb"] = mb
 
     if "tempo_build_s" in df.columns:
-        tb = df.groupby("particao_id")["tempo_build_s"].first()
+        tb = df.groupby(chaves)["tempo_build_s"].first()
         if tb.notna().any():
             cols_por_tecnica["tempo_build_s"] = tb
 
@@ -266,12 +305,9 @@ def matriz_custo(df):
         )
 
     M = pd.DataFrame(cols_por_tecnica).dropna()
-    # ordem preferida das colunas: tempo primeiro, espaco depois (se ambos)
     ordem_cols = [c for c in ("tempo_build_s", "tamanho_mb") if c in M.columns]
     M = M[ordem_cols]
-    ordem = [p for p in ORDEM_TECNICAS if p in M.index]
-    extra = [p for p in M.index if p not in ordem]
-    return M.reindex(ordem + extra)
+    return _ordenar_indice(M, df)
 
 
 # Direcao dos criterios de custo (ambos: menor e melhor)
@@ -374,8 +410,13 @@ def comparar_volumes(nomes, out_dir=None):
     CORES = {"P1_Range":"#6B7280","P2_Quantis":"#0EA5E9","P3_Gini":"#0F766E",
              "P4_SOP":"#D97706","P5_Zorder":"#7C3AED","P6_Hilbert":"#9333EA",
              "P7_AQWA":"#DC2626","P8_QUILTS":"#E11D48","P9_CompSort":"#65A30D"}
-    def cor(t): return CORES.get(t, "#64748B")
-    def lbl(t): return t.replace("_", "-")
+    def _p(t):   # particao, mesmo quando a chave e (particao, indice)
+        return t[0] if isinstance(t, tuple) else t
+    def cor(t): return CORES.get(_p(t), "#64748B")
+    def lbl(t):
+        if isinstance(t, tuple):
+            return " + ".join(str(c).replace("_", "-") for c in t)
+        return str(t).replace("_", "-")
 
     x = list(range(len(volumes_ok)))
     fig, ax = plt.subplots(figsize=(2.6 * len(volumes_ok) + 4, 7))
@@ -537,6 +578,16 @@ def comparar_latencia_volumes(nomes, out_dir=None):
     return png
 
 
+def _fmt_vencedor(chave):
+    """
+    Formata a chave do vencedor. Nas fases 1/2 e uma string (a particao);
+    na fase 3 e um tuplo (particao, indice) — daqui o formato 'P + I'.
+    """
+    if isinstance(chave, tuple):
+        return " + ".join(str(c).replace("_", "-") for c in chave)
+    return str(chave).replace("_", "-")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Scoring Entropy-Weight + TOPSIS")
     ap.add_argument("--dataset", default=None, help="filtrar um dataset")
@@ -575,7 +626,7 @@ if __name__ == "__main__":
         cols = ["rank", "latencia_ms", "skipping_pct", "D+", "D-", "score"]
         print(res.tabela[cols].round(4).to_string())
         venc = res.tabela.index[0]
-        print(f"\n  >> Melhor (desempenho): {venc.replace('_','-')} "
+        print(f"\n  >> Melhor (desempenho): {_fmt_vencedor(venc)} "
               f"(score = {res.tabela.iloc[0]['score']:.4f})")
 
         # ── Scoring 2: custo de construcao ──────────────────────────────
@@ -596,7 +647,7 @@ if __name__ == "__main__":
             cols_c = ["rank"] + crit_usados + ["D+", "D-", "score"]
             print(res_c.tabela[cols_c].round(4).to_string())
             venc_c = res_c.tabela.index[0]
-            print(f"\n  >> Melhor (custo): {venc_c.replace('_','-')} "
+            print(f"\n  >> Melhor (custo): {_fmt_vencedor(venc_c)} "
                   f"(score = {res_c.tabela.iloc[0]['score']:.4f})")
         except Exception as e:
             print(f"  [indisponivel] {e}")

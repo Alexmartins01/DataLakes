@@ -311,6 +311,12 @@ def _skip_zonemaps(idx, preds):
     """
     Zone maps: um row group e descartado se o intervalo [min, max] de alguma
     coluna filtrada nao intersecta o predicado.
+
+    ATENCAO AOS TIPOS: o sidecar guarda min/max como float para colunas
+    numericas, mas os valores extraidos do SQL vem como string ("1", "2023").
+    Comparar lexicograficamente ("1.0" <= "1") da False e descartaria um row
+    group que CONTEM o valor — falso negativo, resultado errado. A comparacao
+    e feita numericamente sempre que ambos os lados sao numeros.
     """
     zonas = idx.get("zonas", [])
     if not zonas or not preds:
@@ -323,14 +329,23 @@ def _skip_zonemaps(idx, preds):
             if not st or st["min"] is None:
                 continue
             lo, hi = st["min"], st["max"]
-            # predicado de intervalo
-            if "min" in p and _num(hi) is not None and _num(hi) < p["min"]:
+            lo_n, hi_n = _num(lo), _num(hi)
+
+            if "min" in p and hi_n is not None and hi_n < p["min"]:
                 manter = False; break
-            if "max" in p and _num(lo) is not None and _num(lo) > p["max"]:
+            if "max" in p and lo_n is not None and lo_n > p["max"]:
                 manter = False; break
-            # igualdade: o valor tem de cair dentro de [min, max]
+
             if "eq" in p:
-                dentro = any(str(lo) <= str(v) <= str(hi) for v in p["eq"])
+                dentro = False
+                for v in p["eq"]:
+                    v_n = _num(v)
+                    if v_n is not None and lo_n is not None and hi_n is not None:
+                        if lo_n <= v_n <= hi_n:
+                            dentro = True; break
+                    else:
+                        if str(lo) <= str(v) <= str(hi):
+                            dentro = True; break
                 if not dentro:
                     manter = False; break
         if manter:
@@ -637,6 +652,10 @@ def benchmark_dataset(nome, motores):
                 "pct_skip_indice":   metricas.get("pct_skip_indice", 0.0),
                 "tipo_indice":       metricas.get("tipo_indice", None),
                 "tamanho_mb":      meta.get("tamanho_mb", 0),
+                "tamanho_parquet_mb": meta.get("tamanho_parquet_mb",
+                                               meta.get("tamanho_mb", 0)),
+                "tamanho_indice_mb":  meta.get("tamanho_indice_mb", 0.0),
+                "tempo_build_s":   meta.get("tempo_build_s", None),
                 "skew_cv":         meta.get("skew_cv", None),
                 "skew_max_min":    meta.get("skew_max_min", None),
                 "n_particoes":     meta.get("n_ficheiros", None),

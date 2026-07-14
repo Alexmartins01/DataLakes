@@ -146,11 +146,40 @@ def escrever_parquet(df, path, partition_cols=None, bloom_cols=None,
     _write(table, os.path.join(path, "data.parquet"), row_group_size)
 
 def tamanho_mb(path):
+    """
+    Espaco TOTAL da variante em MB: ficheiros Parquet + sidecars de indice.
+
+    Antes contava so os .parquet, o que fazia os indices parecerem gratuitos
+    (todas as combinacoes da mesma particao tinham o mesmo tamanho). Os
+    sidecars (_idx_*.json, union_vectors.json) sao parte do custo real do
+    layout e tem de ser contabilizados.
+    """
+    return (tamanho_parquet_mb(path) + tamanho_indice_mb(path))
+
+
+def tamanho_parquet_mb(path):
+    """So os ficheiros de dados (.parquet)."""
     return sum(
         os.path.getsize(os.path.join(dp, f))
         for dp, _, files in os.walk(path)
         for f in files if f.endswith(".parquet")
     ) / 1e6
+
+
+def tamanho_indice_mb(path):
+    """
+    So as estruturas auxiliares do indice: os sidecars _idx_*.json e, no
+    caso do SOP, os union_vectors.json. E o custo em espaco que o indice
+    (ou a tecnica de particao) acrescenta aos dados.
+    """
+    total = 0
+    for dp, _, files in os.walk(path):
+        for f in files:
+            if f.startswith("_idx_") and f.endswith(".json"):
+                total += os.path.getsize(os.path.join(dp, f))
+            elif f == "union_vectors.json":
+                total += os.path.getsize(os.path.join(dp, f))
+    return total / 1e6
 
 def n_ficheiros(path):
     return len(glob.glob(os.path.join(path, "**", "*.parquet"), recursive=True))
@@ -839,14 +868,20 @@ def construir_matriz_dataset(nome, df):
                 i_fn(df_p, path, partition_cols, aux)
 
                 # Guardar union_vectors para SOP
+                # (antes da medicao de espaco, para entrar na contagem)
                 if aux and isinstance(aux, dict) and p_id == "P4_SOP":
                     with open(os.path.join(path, "union_vectors.json"), "w") as fh:
                         json.dump(aux, fh, indent=2)
 
-                n_f = n_ficheiros(path)
-                mb  = tamanho_mb(path)
-                skew = calcular_skew_ratio(path)
-                t   = time.perf_counter() - t0
+                # t inclui a construcao da particao E do indice (t0 esta antes
+                # de p_fn/i_fn), que e o custo de build correto da combinacao.
+                t = time.perf_counter() - t0
+
+                n_f      = n_ficheiros(path)
+                mb_pq    = tamanho_parquet_mb(path)
+                mb_idx   = tamanho_indice_mb(path)
+                mb       = mb_pq + mb_idx
+                skew     = calcular_skew_ratio(path)
 
                 meta = {
                     "dataset":        nome,
@@ -857,14 +892,17 @@ def construir_matriz_dataset(nome, df):
                     "indexacao_desc": i_desc,
                     "partition_cols": partition_cols,
                     "n_ficheiros":    n_f,
-                    "tamanho_mb":     round(mb, 2),
+                    "tamanho_mb":       round(mb, 2),      # total (dados + indice)
+                    "tamanho_parquet_mb": round(mb_pq, 2), # so os dados
+                    "tamanho_indice_mb":  round(mb_idx, 3),# so as estruturas do indice
                     "tempo_build_s":  round(t, 2),
                     "n_linhas":       len(df_p),
                     "skew_cv":        skew["cv"],
                     "skew_max_min":   skew["max_min_ratio"],
                 }
                 guardar_meta(path, meta)
-                log.info(f"     {n_f} ficheiros · {mb:.1f} MB · {t:.1f}s")
+                extra = f" (+{mb_idx:.2f} MB indice)" if mb_idx > 0.001 else ""
+                log.info(f"     {n_f} ficheiros · {mb:.1f} MB{extra} · {t:.1f}s")
                 resultados.append(meta)
 
             except Exception as e:

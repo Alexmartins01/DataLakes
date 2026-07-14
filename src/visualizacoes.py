@@ -1002,6 +1002,133 @@ def tabelas_resumo_idx(df, nome, ts):
                      unidade="Espaco (MB)", fmt="{:.0f}")
 
 
+def _score_barras_agrupadas(res, df, nome, ts, *, fname, titulo, ylabel,
+                            anotacao_fn=None, nota=None):
+    """
+    Score em barras agrupadas: x = particao, uma barra por indice.
+    'res' tem res.tabela indexada por (particao_id, indexacao_id).
+    """
+    tab = res.tabela
+    if not isinstance(tab.index, pd.MultiIndex):
+        return False   # nao ha matriz P×I; usar o grafico antigo
+
+    parts = ordenar_particoes({p for p, _ in tab.index})
+    idxs = indices_presentes(df)
+    scores = tab["score"].unstack("indexacao_id").reindex(index=parts, columns=idxs)
+
+    n_g, n_b = len(parts), len(idxs)
+    largura = 0.8 / n_b
+    x = np.arange(n_g)
+
+    fig, ax = plt.subplots(figsize=(max(13, 1.7 * n_g), 6.6))
+    for j, i_id in enumerate(idxs):
+        vals = scores[i_id].values
+        pos = x - 0.4 + largura * (j + 0.5)
+        ax.bar(pos, vals, largura * 0.92, label=lbl_idx(i_id),
+               color=cor_idx(i_id), edgecolor="black", linewidth=0.5, alpha=0.92)
+        for xi, v in zip(pos, vals):
+            if not np.isnan(v):
+                ax.text(xi, v + 0.012, f"{v:.3f}", ha="center", va="bottom",
+                        fontsize=6.5, rotation=90)
+
+    # melhor combinacao
+    st = scores.stack()
+    if len(st):
+        p_b, i_b = st.idxmax()
+        v_b = st.max()
+        jb, gb = idxs.index(i_b), parts.index(p_b)
+        extra = f"\n{anotacao_fn((p_b, i_b))}" if anotacao_fn else ""
+        ax.annotate(f"★ {lbl(p_b)} + {lbl_idx(i_b)}  {v_b:.3f}{extra}",
+                    xy=(gb - 0.4 + largura * (jb + 0.5), v_b),
+                    xytext=(0, 30), textcoords="offset points", ha="center",
+                    fontsize=8, fontweight="bold",
+                    bbox=dict(boxstyle="round,pad=0.35", fc="#FEF3C7", ec="#D97706"),
+                    arrowprops=dict(arrowstyle="->", color="#D97706"))
+
+    ax.set_xticks(x)
+    ax.set_xticklabels([lbl(p) for p in parts], rotation=20, ha="right", fontsize=9)
+    ax.set_ylabel(ylabel)
+    ax.set_ylim(0, 1.16)
+    ax.set_title(f"{titulo}  [{DATASET_LABELS.get(nome, nome)}]",
+                 fontsize=12, fontweight="bold")
+    ax.legend(title="Indexacao", fontsize=8, title_fontsize=8.5,
+              ncol=min(len(idxs), 5), loc="upper center",
+              bbox_to_anchor=(0.5, -0.14), frameon=False)
+    ax.grid(axis="y", alpha=0.3)
+
+    # caixa com os pesos da entropia
+    pesos = " · ".join(f"{c}: {p:.3f}" for c, p in res.pesos.items())
+    txt = f"Pesos por entropia: {pesos}"
+    if nota:
+        txt += f"\n{nota}"
+    ax.text(0.99, 0.97, txt, transform=ax.transAxes, ha="right", va="top",
+            fontsize=7.5, color="#334155",
+            bbox=dict(boxstyle="round,pad=0.4", fc="#F1F5F9", ec="#CBD5E1"))
+
+    fig.tight_layout()
+    p = os.path.join(VIS_PATH, f"{fname}_{nome}_{ts}.png")
+    fig.savefig(p, dpi=140, bbox_inches="tight")
+    plt.close()
+    log.info(f"  {os.path.basename(p)}")
+    return True
+
+
+def score_ranking_idx(df, nome, ts):
+    """Score de DESEMPENHO em barras agrupadas (particao × indice)."""
+    try:
+        from scoring import score_dataset
+        res = score_dataset(df)
+    except Exception as e:
+        log.warning(f"  [{nome}] score de desempenho indisponivel: {e}")
+        return
+    tab = res.tabela
+
+    def anota(chave):
+        lat = tab.loc[chave, "latencia_ms"]
+        sk = tab.loc[chave, "skipping_pct"]
+        return f"lat {lat:.1f}ms · skip {sk:.0f}%"
+
+    _score_barras_agrupadas(
+        res, df, nome, ts,
+        fname="Mscore_ranking",
+        titulo="Score 1 · DESEMPENHO (Entropy-Weight + TOPSIS) por particao × indexacao",
+        ylabel="Score · Closeness Coefficient  (0 = pior, 1 = ideal)",
+        anotacao_fn=anota,
+        nota="A entropia pondera pela dispersao; o skipping varia mais\n"
+             "entre combinacoes, logo domina o peso.",
+    )
+
+
+def score_ranking_custo_idx(df, nome, ts):
+    """Score de CUSTO em barras agrupadas (particao × indice)."""
+    try:
+        from scoring import score_custo_dataset
+        res, crit = score_custo_dataset(df)
+    except Exception as e:
+        log.warning(f"  [{nome}] score de custo indisponivel: {e}")
+        return
+    tab = res.tabela
+    tem_build = "tempo_build_s" in crit
+
+    def anota(chave):
+        partes = []
+        if tem_build:
+            partes.append(f"build {tab.loc[chave, 'tempo_build_s']:.1f}s")
+        if "tamanho_mb" in tab.columns:
+            partes.append(f"{tab.loc[chave, 'tamanho_mb']:.0f}MB")
+        return " · ".join(partes)
+
+    _score_barras_agrupadas(
+        res, df, nome, ts,
+        fname="Mscore_ranking_custo",
+        titulo="Score 2 · CUSTO de construcao (Entropy-Weight + TOPSIS) por particao × indexacao",
+        ylabel="Score · Closeness Coefficient  (0 = pior, 1 = ideal)",
+        anotacao_fn=anota,
+        nota="Ambos os criterios sao de custo (menor = melhor).\n"
+             "O indice acrescenta custo de construcao e espaco.",
+    )
+
+
 # ═══════════════════════════════════════════════════════════════
 if __name__ == "__main__":
     import argparse
@@ -1037,6 +1164,8 @@ if __name__ == "__main__":
             m3d_contributo_indice(df_d, nome, ts)
             m4_custo_idx(df_d, nome, ts)
             tabelas_resumo_idx(df_d, nome, ts)
+            score_ranking_idx(df_d, nome, ts)
+            score_ranking_custo_idx(df_d, nome, ts)
         else:
             # ── Fases 1/2: so particionamento ──
             m1_latencia(df_d, nome, ts)
@@ -1048,9 +1177,9 @@ if __name__ == "__main__":
             m3c_skipping_multiplos(df_d, nome, ts)
             m4_custo(df_d, nome, ts)
             tabela_resumo(df_d, nome, ts)
+            score_ranking(df_d, nome, ts)
+            score_ranking_custo(df_d, nome, ts)
 
         validacao_skipping(nome, ts)
-        score_ranking(df_d, nome, ts)
-        score_ranking_custo(df_d, nome, ts)
 
     print(f"\n  [DONE] Graficos em: {VIS_PATH}")
