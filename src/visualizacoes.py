@@ -43,27 +43,49 @@ log = logging.getLogger("visualizacoes")
 
 # Paleta consistente por tecnica de particionamento
 CORES = {
-    "P1_Range": "#6B7280", "P2_Quantis": "#0EA5E9", "P3_Gini": "#0F766E",
-    "P4_SOP": "#D97706", "P5_Zorder": "#7C3AED", "P6_Hilbert": "#9333EA",
-    "P7_AQWA": "#DC2626", "P8_QUILTS": "#E11D48", "P9_CompSort": "#65A30D",
+    "P1_Range": "#FF991C", "P2_Quantis": "#cb7700", "P3_Gini": "#985800",
+    "P4_SOP": "#00c8d2", "P5_Zorder": "#009ea6", "P6_Hilbert": "#00767c",
+    "P7_AQWA": "#bbbaff", "P8_QUILTS": "#8f8eff", "P9_CompSort": "#625eff",
 }
-def cor(p): return CORES.get(p, "#64748B")
+def cor(p): return CORES.get(p, "#6b6664")
 def lbl(p): return p.replace("_", "-")
 
 # ── Indexacao (fase 3) ───────────────────────────────────────────
 # Cores das 4 tecnicas de indexacao, usadas nos graficos de barras
 # agrupadas (uma barra por indice, dentro do grupo de cada particao).
 CORES_IDX = {
-    "SemIndex":    "#94A3B8",   # cinzento — sem indexacao
-    "I1_ZoneMaps": "#0EA5E9",   # azul
-    "I2_Bitmap":   "#16A34A",   # verde
-    "I3_Bloom":    "#D97706",   # laranja
-    "I4_ColSketch":"#7C3AED",   # roxo
+    "SemIndex":    "#dbd8d7",
+    "I1_ZoneMaps": "#ffcfb4", 
+    "I2_Bitmap":   "#1CF3FF",
+    "I3_Bloom":    "#e7e6ff",
+    "I4_ColSketch":"#1e0d00", 
 }
 ORDEM_IDX = ["SemIndex", "I1_ZoneMaps", "I2_Bitmap", "I3_Bloom", "I4_ColSketch"]
 
-def cor_idx(i): return CORES_IDX.get(i, "#64748B")
+def cor_idx(i): return CORES_IDX.get(i, "#908a88")
 def lbl_idx(i): return i.replace("_", "-")
+
+# ── Cores semanticas e de UI (todas da paleta do projeto) ────────
+# Sinalizacao de significado (nao identidade de tecnica):
+COR_BOM   = "#009ea6"   # ciano — bom / correto / abaixo da mediana
+COR_MAU   = "#cb7700"   # laranja escuro — mau / errado / acima da mediana
+# Neutros de interface:
+COR_TXT   = "#484543"   # texto forte, linhas de media, contornos
+COR_TXT2  = "#908a88"   # texto secundario, marcas "—"
+COR_GRID  = "#dbd8d7"   # cinza claro — grelhas, bandas, bordas de caixa
+COR_CAIXA = "#f5f4f3"   # fundo de caixa de texto (derivado do cinza claro)
+COR_HEADER = "#484543"  # fundo de cabecalho de tabela
+# Realce de anotacao (setas ★ / destaques):
+COR_REALCE_EC = "#FF991C"   # contorno/seta laranja
+COR_REALCE_FC = "#FFEBD1"   # fundo laranja muito claro
+
+# Colormap divergente da paleta: mau (laranja) -> neutro -> bom (ciano).
+# Usado nos heatmaps particao × indexacao. Inverte-se conforme a metrica
+# (menor=melhor vs maior=melhor), como o antigo RdYlGn.
+from matplotlib.colors import LinearSegmentedColormap
+CMAP_BOM = LinearSegmentedColormap.from_list(
+    "paleta_mau_bom", [COR_MAU, COR_GRID, COR_BOM])   # esquerda=mau, direita=bom
+CMAP_BOM_R = CMAP_BOM.reversed()
 
 def indices_presentes(df):
     """Lista ordenada dos indices presentes no DataFrame."""
@@ -161,7 +183,7 @@ def m1_latencia(df, nome, ts):
         ax.bar(range(len(parts)), lat.values, color=[cor(p) for p in parts],
                alpha=0.9, edgecolor="black", linewidth=0.6)
         media = np.nanmean(lat.values)
-        ax.axhline(media, color="#475569", ls="--", lw=1,
+        ax.axhline(media, color=COR_TXT, ls="--", lw=1,
                    label=f"media = {media:.1f} ms")
         for i, v in enumerate(lat.values):
             if not np.isnan(v):
@@ -191,7 +213,7 @@ def _m1_latencia_unico(base, nome, ts):
     ax.bar(range(len(parts)), lat.values, color=[cor(p) for p in parts], alpha=0.9,
            edgecolor="black", linewidth=0.6)
     media_global = lat.mean()
-    ax.axhline(media_global, color="#475569", ls="--", lw=1,
+    ax.axhline(media_global, color=COR_TXT, ls="--", lw=1,
                label=f"media = {media_global:.1f} ms")
     for i, v in enumerate(lat.values):
         ax.text(i, v + lat.max()*0.01, f"{v:.1f}", ha="center", fontsize=9, fontweight="bold")
@@ -221,7 +243,7 @@ def m2_skew(df, nome, ts):
 
     fig, ax = plt.subplots(figsize=(10, 5.5))
     # Verde se equilibrado (baixo CV), vermelho se desigual
-    cores = ["#0F766E" if v < sk.median() else "#DC2626" for v in sk.values]
+    cores = [COR_BOM if v < sk.median() else COR_MAU for v in sk.values]
     ax.bar(range(len(parts)), sk.values, color=cores, alpha=0.85,
            edgecolor="black", linewidth=0.6)
     for i, v in enumerate(sk.values):
@@ -287,8 +309,8 @@ def m3b_skipping_heatmap(df, nome, ts):
     piv = piv[piv.mean().sort_values().index]
 
     fig, ax = plt.subplots(figsize=(12, 6))
-    # skipping: maior e melhor — verde mais escuro = mais skipping
-    im = ax.imshow(piv.values, cmap="YlGn", aspect="auto", vmin=0, vmax=100)
+    # skipping: maior e melhor — ciano (bom) para valores altos, laranja (mau) para baixos
+    im = ax.imshow(piv.values, cmap=CMAP_BOM, aspect="auto", vmin=0, vmax=100)
     ax.set_xticks(range(len(piv.columns)))
     # marcar cada genero com a sua natureza (todos os exibidos sao skippable)
     rotulos = [f"{g}\n(skippable)" if g not in GENEROS_FULL_SCAN else f"{g}\n(full-scan)"
@@ -300,8 +322,10 @@ def m3b_skipping_heatmap(df, nome, ts):
         for j in range(len(piv.columns)):
             v = piv.values[i, j]
             if not np.isnan(v):
+                # extremos do divergente sao escuros (0 e 100); centro (~50) e claro
+                escuro = v > 75 or v < 25
                 ax.text(j, i, f"{v:.0f}", ha="center", va="center", fontsize=8,
-                        color="white" if v > 60 else "black", fontweight="bold")
+                        color="white" if escuro else "black", fontweight="bold")
     plt.colorbar(im, label="Data skipping medio (%)")
     ax.set_title(f"M3b · Data skipping por tecnica × genero de query\n[{DATASET_LABELS.get(nome, nome)}]"
                  "  ·  mais escuro = mais skipping  ·  so generos skippable",
@@ -340,7 +364,7 @@ def m3c_skipping_multiplos(df, nome, ts):
         if sub.notna().any():
             best = int(np.nanargmax(sub.values))
             ax.text(best, sub.values[best], "*", ha="center", va="bottom",
-                    fontsize=14, color="#0F766E", fontweight="bold")
+                    fontsize=14, color=COR_BOM, fontweight="bold")
         ax.set_title(g, fontsize=11, fontweight="bold")
         ax.set_xticks(range(len(parts)))
         ax.set_xticklabels([p.split("_")[0] for p in parts], rotation=0, fontsize=7)
@@ -375,7 +399,8 @@ def m1b_latencia_heatmap(df, nome, ts):
 
     fig, ax = plt.subplots(figsize=(12, 6))
     vmax = np.nanpercentile(piv.values, 95)
-    im = ax.imshow(piv.values, cmap="YlOrRd", aspect="auto", vmin=0, vmax=vmax)
+    # latencia: menor e melhor — laranja (mau) para valores altos, ciano (bom) para baixos
+    im = ax.imshow(piv.values, cmap=CMAP_BOM_R, aspect="auto", vmin=0, vmax=vmax)
     ax.set_xticks(range(len(piv.columns)))
     ax.set_xticklabels(piv.columns, rotation=35, ha="right", fontsize=9)
     ax.set_yticks(range(len(piv.index)))
@@ -384,8 +409,11 @@ def m1b_latencia_heatmap(df, nome, ts):
         for j in range(len(piv.columns)):
             v = piv.values[i, j]
             if not np.isnan(v):
+                # extremos do divergente sao escuros; centro e claro
+                rel = v / vmax if vmax else 0.5
+                escuro = rel > 0.75 or rel < 0.25
                 ax.text(j, i, f"{v:.0f}", ha="center", va="center", fontsize=8,
-                        color="white" if v > vmax*0.6 else "black", fontweight="bold")
+                        color="white" if escuro else "black", fontweight="bold")
     plt.colorbar(im, label="Latencia media (ms)")
     ax.set_title(f"M1b · Latencia por tecnica × genero de query\n[{DATASET_LABELS.get(nome, nome)}]"
                  "  ·  mais escuro = mais lento",
@@ -421,7 +449,7 @@ def m1c_latencia_multiplos(df, nome, ts):
         if sub.notna().any():
             best = int(np.nanargmin(sub.values))
             ax.text(best, sub.values[best], "*", ha="center", va="bottom",
-                    fontsize=14, color="#0F766E", fontweight="bold")
+                    fontsize=14, color=COR_BOM, fontweight="bold")
         ax.set_title(g, fontsize=11, fontweight="bold")
         ax.set_xticks(range(len(parts)))
         ax.set_xticklabels([p.split("_")[0] for p in parts], rotation=0, fontsize=7)
@@ -474,9 +502,9 @@ def m4_custo(df, nome, ts):
                      "Tempo de construcao indisponivel\n\n"
                      "Reconstroi as matrizes (script 11) e corre\n"
                      "o benchmark para registar esta metrica.",
-                     ha="center", va="center", fontsize=11, color="#64748B",
+                     ha="center", va="center", fontsize=11, color=COR_TXT2,
                      transform=axes[0].transAxes, style="italic",
-                     bbox=dict(boxstyle="round,pad=0.6", facecolor="#F1F5F9", edgecolor="#CBD5E1"))
+                     bbox=dict(boxstyle="round,pad=0.6", facecolor=COR_CAIXA, edgecolor=COR_GRID))
 
     if tem_mb:
         mb = df.groupby("particao_id")["tamanho_mb"].first().reindex(parts)
@@ -523,7 +551,7 @@ def tabela_resumo(df, nome, ts):
     tab = ax.table(cellText=linhas, colLabels=col_labels, loc="center", cellLoc="center")
     tab.auto_set_font_size(False); tab.set_fontsize(10); tab.scale(1, 1.5)
     for j in range(len(col_labels)):
-        tab[0, j].set_facecolor("#0F766E"); tab[0, j].set_text_props(color="white", fontweight="bold")
+        tab[0, j].set_facecolor(COR_HEADER); tab[0, j].set_text_props(color="white", fontweight="bold")
     for i, p in enumerate(parts, 1):
         tab[i, 0].set_facecolor(cor(p)); tab[i, 0].set_text_props(color="white", fontweight="bold")
     ax.set_title(f"Resumo de metricas por tecnica  ·  {DATASET_LABELS.get(nome, nome)}",
@@ -575,10 +603,10 @@ def validacao_skipping(nome, ts):
     )
 
     # ── Painel esquerdo: scatter sim vs real ────────────────────────────
-    axL.plot([0, 100], [0, 100], "--", color="#94A3B8", linewidth=1.4,
+    axL.plot([0, 100], [0, 100], "--", color=COR_TXT2, linewidth=1.4,
              zorder=1, label="concordancia perfeita (y = x)")
     # banda de ±5 pp para contexto visual
-    axL.fill_between([0, 100], [-5, 95], [5, 105], color="#CBD5E1",
+    axL.fill_between([0, 100], [-5, 95], [5, 105], color=COR_GRID,
                      alpha=0.25, zorder=0, label="margem ±5 pp")
 
     if "particao_id" in val.columns:
@@ -588,7 +616,7 @@ def validacao_skipping(nome, ts):
                         s=55, color=cor(p), edgecolor="white", linewidth=0.6,
                         alpha=0.9, zorder=3, label=lbl(p))
     else:
-        axL.scatter(sim, real, s=55, color="#0F766E", edgecolor="white",
+        axL.scatter(sim, real, s=55, color=COR_BOM, edgecolor="white",
                     linewidth=0.6, alpha=0.9, zorder=3)
 
     axL.set_xlim(-3, 103); axL.set_ylim(-3, 103)
@@ -625,13 +653,13 @@ def validacao_skipping(nome, ts):
                     loc="center", cellLoc="left", colWidths=[0.62, 0.30])
     tab.auto_set_font_size(False); tab.set_fontsize(10.5); tab.scale(1, 1.6)
     for j in range(2):
-        tab[0, j].set_facecolor("#0F766E")
+        tab[0, j].set_facecolor(COR_HEADER)
         tab[0, j].set_text_props(color="white", fontweight="bold")
     for i in range(1, len(linhas) + 1):
         tab[i, 1].set_text_props(fontweight="bold")
         if i % 2 == 0:
             for j in range(2):
-                tab[i, j].set_facecolor("#F1F5F9")
+                tab[i, j].set_facecolor(COR_CAIXA)
     axR.set_title("Concordancia da metrica de skipping",
                   fontsize=12, fontweight="bold", pad=14)
 
@@ -684,12 +712,12 @@ def _plot_ranking(res, nome, ts, *, fname, titulo, xlabel, anotacao_fn, nota):
             ax.text(s - 0.012, yi, info, va="center", ha="right",
                     fontsize=8, color="white", zorder=5)
             ax.text(s + 0.014, yi, f"{s:.3f}", va="center", ha="left",
-                    fontsize=10.5, fontweight="bold", color="#0F172A", zorder=5)
+                    fontsize=10.5, fontweight="bold", color=COR_TXT, zorder=5)
         else:
             ax.text(s + 0.014, yi, f"{s:.3f}", va="center", ha="left",
-                    fontsize=10.5, fontweight="bold", color="#0F172A", zorder=5)
+                    fontsize=10.5, fontweight="bold", color=COR_TXT, zorder=5)
             ax.text(s + 0.075, yi, f"{lbl(p)}   ·   {info}",
-                    va="center", ha="left", fontsize=9, color="#334155", zorder=5)
+                    va="center", ha="left", fontsize=9, color=COR_TXT, zorder=5)
 
     ax.set_yticks(y)
     ax.set_yticklabels([f"{i+1}\u00ba" for i in range(len(parts))], fontsize=10)
@@ -704,9 +732,9 @@ def _plot_ranking(res, nome, ts, *, fname, titulo, xlabel, anotacao_fn, nota):
     )
     pesos_txt += "\n\n" + nota
     fig.text(0.985, 0.015, pesos_txt, ha="right", va="bottom", fontsize=8,
-             color="#334155",
-             bbox=dict(boxstyle="round,pad=0.5", facecolor="#F1F5F9",
-                       edgecolor="#CBD5E1"))
+             color=COR_TXT,
+             bbox=dict(boxstyle="round,pad=0.5", facecolor=COR_CAIXA,
+                       edgecolor=COR_GRID))
 
     fig.subplots_adjust(bottom=0.16, right=0.97)
     p = os.path.join(VIS_PATH, f"{fname}_{nome}_{ts}.png")
@@ -840,8 +868,8 @@ def _barras_agrupadas(df, nome, ts, *, coluna, fname, titulo, ylabel,
                     xy=(gb - 0.4 + largura * (jb + 0.5), v_b),
                     xytext=(0, 26), textcoords="offset points",
                     ha="center", fontsize=8, fontweight="bold",
-                    bbox=dict(boxstyle="round,pad=0.3", fc="#FEF3C7", ec="#D97706"),
-                    arrowprops=dict(arrowstyle="->", color="#D97706"))
+                    bbox=dict(boxstyle="round,pad=0.3", fc=COR_REALCE_FC, ec=COR_REALCE_EC),
+                    arrowprops=dict(arrowstyle="->", color=COR_REALCE_EC))
 
     ax.set_xticks(x)
     ax.set_xticklabels([lbl(p) for p in parts], rotation=20, ha="right", fontsize=9)
@@ -939,8 +967,8 @@ def _heatmap_metrica(df, nome, ts, *, coluna, fname, titulo, unidade,
     if piv.empty or not piv.notna().any().any():
         return
 
-    # verde = bom, vermelho = mau (invertido conforme a metrica)
-    cmap_use = "RdYlGn_r" if menor_melhor else "RdYlGn"
+    # ciano = bom, laranja = mau (invertido conforme a metrica)
+    cmap_use = CMAP_BOM_R if menor_melhor else CMAP_BOM
 
     fig, ax = plt.subplots(figsize=(1.5 * len(idxs) + 4.5, 0.58 * len(parts) + 2.8))
     im = ax.imshow(piv.values.astype(float), cmap=cmap_use, aspect="auto")
@@ -950,7 +978,7 @@ def _heatmap_metrica(df, nome, ts, *, coluna, fname, titulo, unidade,
         for j in range(len(idxs)):
             v = piv.values[i, j]
             if v is None or (isinstance(v, float) and np.isnan(v)):
-                ax.text(j, i, "—", ha="center", va="center", fontsize=9, color="#94A3B8")
+                ax.text(j, i, "—", ha="center", va="center", fontsize=9, color=COR_TXT2)
                 continue
             rel = (v - vmin) / (vmax - vmin) if vmax > vmin else 0.5
             escuro = rel > 0.75 or rel < 0.25
@@ -960,7 +988,7 @@ def _heatmap_metrica(df, nome, ts, *, coluna, fname, titulo, unidade,
     st = piv.stack()
     p_b, i_b = (st.idxmin() if menor_melhor else st.idxmax())
     ax.add_patch(plt.Rectangle((idxs.index(i_b) - 0.5, parts.index(p_b) - 0.5), 1, 1,
-                               fill=False, edgecolor="#111827", linewidth=2.5))
+                               fill=False, edgecolor=COR_TXT, linewidth=2.5))
 
     ax.set_xticks(range(len(idxs)))
     ax.set_xticklabels([lbl_idx(i) for i in idxs], rotation=20, ha="right", fontsize=9)
@@ -1042,8 +1070,8 @@ def _score_barras_agrupadas(res, df, nome, ts, *, fname, titulo, ylabel,
                     xy=(gb - 0.4 + largura * (jb + 0.5), v_b),
                     xytext=(0, 30), textcoords="offset points", ha="center",
                     fontsize=8, fontweight="bold",
-                    bbox=dict(boxstyle="round,pad=0.35", fc="#FEF3C7", ec="#D97706"),
-                    arrowprops=dict(arrowstyle="->", color="#D97706"))
+                    bbox=dict(boxstyle="round,pad=0.35", fc=COR_REALCE_FC, ec=COR_REALCE_EC),
+                    arrowprops=dict(arrowstyle="->", color=COR_REALCE_EC))
 
     ax.set_xticks(x)
     ax.set_xticklabels([lbl(p) for p in parts], rotation=20, ha="right", fontsize=9)
@@ -1062,8 +1090,8 @@ def _score_barras_agrupadas(res, df, nome, ts, *, fname, titulo, ylabel,
     if nota:
         txt += f"\n{nota}"
     ax.text(0.99, 0.97, txt, transform=ax.transAxes, ha="right", va="top",
-            fontsize=7.5, color="#334155",
-            bbox=dict(boxstyle="round,pad=0.4", fc="#F1F5F9", ec="#CBD5E1"))
+            fontsize=7.5, color=COR_TXT,
+            bbox=dict(boxstyle="round,pad=0.4", fc=COR_CAIXA, ec=COR_GRID))
 
     fig.tight_layout()
     p = os.path.join(VIS_PATH, f"{fname}_{nome}_{ts}.png")
@@ -1129,6 +1157,132 @@ def score_ranking_custo_idx(df, nome, ts):
     )
 
 
+def _carregar_validacao_indices(nome):
+    """CSV mais recente da validacao de indices para um dataset."""
+    padrao = os.path.join(BASE_DIR, "resultados", "validacao",
+                          f"validacao_indices_{nome}_*.csv")
+    fs = sorted(glob.glob(padrao))
+    if not fs:
+        return None
+    return pd.read_csv(fs[-1])
+
+
+def validacao_indices(nome, ts):
+    """
+    Painel de validacao das tecnicas de indexacao (fase 3), com tres vistas:
+
+      (a) CORRECAO — falsos negativos por indice. E o teste critico: um unico
+          falso negativo significa que o indice descartou um row group que
+          continha dados, e a query daria resultado ERRADO. Tem de ser zero.
+
+      (b) PRECISAO — skipping obtido vs skipping ideal (o que um oraculo
+          perfeito conseguiria). A diferenca e o custo de ser conservador:
+          os indices leem a mais para nunca perderem dados.
+
+      (c) PERFIL POR GENERO — onde e que cada indice atua. Revela o
+          alinhamento (ou desalinhamento) entre a tecnica e o workload.
+    """
+    df = _carregar_validacao_indices(nome)
+    if df is None or df.empty:
+        log.warning(f"  [{nome}] sem CSV de validacao de indices — "
+                    f"corre validar_indices.py primeiro")
+        return
+
+    # cores por tipo de indice (mapeadas dos ids I1..I4)
+    COR_TIPO = {"zonemaps": CORES_IDX["I1_ZoneMaps"],
+                "bitmap":   CORES_IDX["I2_Bitmap"],
+                "bloom":    CORES_IDX["I3_Bloom"],
+                "colsketch": CORES_IDX["I4_ColSketch"]}
+    NOME_TIPO = {"zonemaps": "I1-ZoneMaps", "bitmap": "I2-Bitmap",
+                 "bloom": "I3-Bloom", "colsketch": "I4-ColSketch"}
+    ordem = [t for t in ("zonemaps", "bitmap", "bloom", "colsketch")
+             if t in set(df["tipo_indice"])]
+
+    g = df.groupby("tipo_indice").agg(
+        pares=("query_id", "size"),
+        fn=("falsos_negativos", "sum"),
+        fp=("falsos_positivos", "mean"),
+        obtido=("skipping_indice_pct", "mean"),
+        ideal=("skipping_ideal_pct", "mean"),
+    ).reindex(ordem)
+    g["eficiencia"] = (g["obtido"] / g["ideal"] * 100).where(g["ideal"] > 0, 0)
+
+    fig = plt.figure(figsize=(17, 10))
+    gs = fig.add_gridspec(2, 2, height_ratios=[1, 1.25], hspace=0.42, wspace=0.24)
+
+    # ── (a) CORRECAO ────────────────────────────────────────────
+    ax = fig.add_subplot(gs[0, 0])
+    x = np.arange(len(ordem))
+    vals = g["fn"].values
+    cores = [COR_BOM if v == 0 else COR_MAU for v in vals]
+    ax.bar(x, np.maximum(vals, 0.02), color=cores, edgecolor="black", linewidth=0.6)
+    for i, (v, n) in enumerate(zip(vals, g["pares"].values)):
+        marca = "✔ 0" if v == 0 else f"✘ {int(v)}"
+        ax.text(i, max(v, 0.02), f"  {marca}", ha="center", va="bottom",
+                fontsize=11, fontweight="bold",
+                color=COR_BOM if v == 0 else COR_MAU)
+        ax.text(i, -max(vals.max(), 1) * 0.07, f"{n} pares", ha="center",
+                fontsize=7.5, color=COR_TXT2)
+    ax.set_xticks(x)
+    ax.set_xticklabels([NOME_TIPO.get(t, t) for t in ordem], fontsize=9)
+    ax.set_ylabel("Falsos negativos")
+    ax.set_ylim(0, max(vals.max() * 1.35, 1))
+    ax.set_title("(a) CORRECAO · falsos negativos\n"
+                 "row groups descartados que CONTINHAM dados — tem de ser ZERO",
+                 fontsize=10.5, fontweight="bold")
+    ax.grid(axis="y", alpha=0.3)
+
+    # ── (b) PRECISAO: obtido vs ideal ───────────────────────────
+    ax = fig.add_subplot(gs[0, 1])
+    larg = 0.38
+    ax.bar(x - larg/2, g["obtido"].values, larg, label="obtido pelo indice",
+           color=[COR_TIPO.get(t, COR_TXT2) for t in ordem],
+           edgecolor="black", linewidth=0.6)
+    ax.bar(x + larg/2, g["ideal"].values, larg, label="ideal (oraculo perfeito)",
+           color=COR_GRID, edgecolor="black", linewidth=0.6, hatch="//")
+    for i, (o, idl, ef) in enumerate(zip(g["obtido"], g["ideal"], g["eficiencia"])):
+        ax.text(i - larg/2, o + 0.8, f"{o:.1f}%", ha="center", fontsize=8, fontweight="bold")
+        ax.text(i, max(o, idl) + 3.5, f"eficiencia\n{ef:.0f}%", ha="center",
+                fontsize=8, fontweight="bold", color=COR_TXT,
+                bbox=dict(boxstyle="round,pad=0.25", fc=COR_CAIXA, ec=COR_GRID))
+    ax.set_xticks(x)
+    ax.set_xticklabels([NOME_TIPO.get(t, t) for t in ordem], fontsize=9)
+    ax.set_ylabel("Data skipping (%)")
+    ax.set_ylim(0, max(g["ideal"].max(), g["obtido"].max()) * 1.42)
+    ax.set_title("(b) PRECISAO · skipping obtido vs ideal possivel\n"
+                 "a diferenca e o custo de ser conservador (le a mais para nao perder dados)",
+                 fontsize=10.5, fontweight="bold")
+    ax.legend(fontsize=8, loc="upper left")
+    ax.grid(axis="y", alpha=0.3)
+
+    # ── (c) PERFIL POR GENERO ───────────────────────────────────
+    ax = fig.add_subplot(gs[1, :])
+    piv = df.pivot_table(index="tipo_indice", columns="genero",
+                         values="skipping_indice_pct", aggfunc="mean").reindex(ordem)
+    piv = piv[piv.mean().sort_values(ascending=False).index]   # generos mais ricos a esquerda
+    gen = list(piv.columns)
+    xg = np.arange(len(gen))
+    larg = 0.8 / len(ordem)
+    for j, t in enumerate(ordem):
+        pos = xg - 0.4 + larg * (j + 0.5)
+        ax.bar(pos, piv.loc[t].values, larg * 0.9, label=NOME_TIPO.get(t, t),
+               color=COR_TIPO.get(t, COR_TXT2), edgecolor="black", linewidth=0.4)
+    ax.set_xticks(xg)
+    ax.set_xticklabels(gen, rotation=20, ha="right", fontsize=9)
+    ax.set_ylabel("Data skipping medio (%)")
+    ax.set_title("(c) PERFIL POR GENERO · onde e que cada indice atua\n"
+                 "revela o alinhamento entre a tecnica e o workload",
+                 fontsize=10.5, fontweight="bold")
+    ax.legend(fontsize=8, ncol=len(ordem), loc="upper right")
+    ax.grid(axis="y", alpha=0.3)
+
+    fig.suptitle(f"Validacao das tecnicas de indexacao  ·  [{DATASET_LABELS.get(nome, nome)}]",
+                 fontsize=14, fontweight="bold", y=0.965)
+    p = os.path.join(VIS_PATH, f"Mval_indices_{nome}_{ts}.png")
+    fig.savefig(p, dpi=140, bbox_inches="tight")
+    plt.close()
+    log.info(f"  {os.path.basename(p)}")
+
 # ═══════════════════════════════════════════════════════════════
 if __name__ == "__main__":
     import argparse
@@ -1146,6 +1300,7 @@ if __name__ == "__main__":
     df = carregar_dados(datasets=pedidos)
 
     datasets = [args.dataset] if args.dataset else sorted(df["dataset"].unique())
+    
     for nome in datasets:
         df_d = df[df["dataset"] == nome]
         if df_d.empty:
@@ -1166,6 +1321,7 @@ if __name__ == "__main__":
             tabelas_resumo_idx(df_d, nome, ts)
             score_ranking_idx(df_d, nome, ts)
             score_ranking_custo_idx(df_d, nome, ts)
+            validacao_indices(nome, ts)
         else:
             # ── Fases 1/2: so particionamento ──
             m1_latencia(df_d, nome, ts)
@@ -1182,4 +1338,7 @@ if __name__ == "__main__":
 
         validacao_skipping(nome, ts)
 
+    # A comparacao cross-volume (por indice / por particao) vive agora no
+    # scoring.py, invocada pelo menu via 'scoring.py --comparar-volumes'.
+    # Aqui o visualizacoes.py trata so dos graficos por-dataset.
     print(f"\n  [DONE] Graficos em: {VIS_PATH}")

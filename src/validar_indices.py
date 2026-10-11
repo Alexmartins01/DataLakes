@@ -441,7 +441,9 @@ def validar_dataset(nome, max_queries=None, max_combos=None):
 
 def resumir(df):
     if df.empty:
-        print("Sem dados de validacao.")
+        print("\n  Sem indices a validar neste dataset.")
+        print("  (Se foi corrido com SEM_INDEXACAO=True, so ha particionamento —")
+        print("   nesse caso usa o validar_skipping.py, que valida a particao.)")
         return
 
     print("\n" + "=" * 74)
@@ -484,18 +486,31 @@ def resumir(df):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Valida as tecnicas de indexacao.")
-    ap.add_argument("--dataset", required=True, help="ex.: normal_1x")
+    ap.add_argument("--dataset", default=None,
+                    help="ex.: normal_1x (por omissao, usa os datasets do config)")
     ap.add_argument("--max-queries", type=int, default=None)
     ap.add_argument("--max-combos", type=int, default=None)
     args = ap.parse_args()
 
-    df = validar_dataset(args.dataset, args.max_queries, args.max_combos)
-    if df.empty:
-        raise SystemExit("Sem resultados.")
+    if args.dataset:
+        alvos = [args.dataset]
+    else:
+        from config import datasets_a_processar
+        alvos = datasets_a_processar()
+        log.info(f"Sem --dataset; a validar os do config: {', '.join(alvos)}")
 
-    resumir(df)
+    todos = []
+    for nome in alvos:
+        df = validar_dataset(nome, args.max_queries, args.max_combos)
+        if df.empty:
+            log.warning(f"[{nome}] sem resultados de validacao.")
+            continue
+        resumir(df)
+        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        out = os.path.join(RESULTADOS_PATH, f"validacao_indices_{nome}_{ts}.csv")
+        df.to_csv(out, index=False, encoding="utf-8")
+        print(f"\n  Detalhe guardado em: {out}")
+        todos.append(df)
 
-    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-    out = os.path.join(RESULTADOS_PATH, f"validacao_indices_{args.dataset}_{ts}.csv")
-    df.to_csv(out, index=False, encoding="utf-8")
-    print(f"\n  Detalhe guardado em: {out}")
+    if not todos:
+        raise SystemExit("Sem resultados em nenhum dataset.")

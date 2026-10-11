@@ -19,16 +19,20 @@ from datetime import datetime
 RAIZ = os.path.dirname(os.path.abspath(__file__))
 SRC  = os.path.join(RAIZ, "src")
 CONFIG_PATH = os.path.join(SRC, "config.py")
-RESULTADOS = os.path.join(RAIZ, "resultados", "completo")
+# Os scripts correm com cwd=SRC e gravam via config.BASE_DIR (a pasta de
+# config.py, que esta em src/). O menu tem de olhar para o MESMO sitio,
+# senao _tem_resultados nao encontra os CSVs. Fica, pois, sob SRC.
+RESULTADOS = os.path.join(SRC, "resultados", "completo")
 
 PIPELINE = [
     ("gerar_batch.py",           "Gerar fonte BATCH (transacoes) -> Bronze"),
     ("gerar_streaming.py",       "Gerar fonte STREAMING (eventos) -> Bronze"),
     ("gerar_nao_estruturado.py", "Gerar fonte NAO ESTRUTURADA (reviews) -> Bronze"),
     ("silver.py",                "Unificar 3 fontes + schema enforcement -> Silver"),
-    ("construir_matrices.py",    "Construir matriz P×I (45 combos) -> Gold"),
+    ("construir_matrices.py",    "Construir matriz P×I -> Gold"),
     ("benchmark_completo.py",    "Benchmark (motor configuravel: CPU/GPU)"),
-    ("validar_skipping.py",      "Validar data skipping (simulado vs real DuckDB)"),
+    ("validar_skipping.py",      "Validar skipping da PARTICAO (simulado vs DuckDB)"),
+    ("validar_indices.py",       "Validar os INDICES (correcao e precisao)"),
     ("scoring.py",               "Score Entropy-Weight + TOPSIS (ranking das tecnicas)"),
     ("visualizacoes.py",         "Gerar graficos compreensivos dos resultados"),
 ]
@@ -139,7 +143,8 @@ def correr_tudo(env_extra=None):
 def _pipeline_de_um_volume(nome, nb, ns, nr, etiqueta=""):
     """Corre o pipeline (sem visualizacoes/scoring) para UM volume."""
     passos_com_arg = {"silver.py", "construir_matrices.py",
-                      "benchmark_completo.py", "validar_skipping.py"}
+                      "benchmark_completo.py", "validar_skipping.py",
+                      "validar_indices.py"}
     env_vol = {
         "DL_N_REGISTOS":  str(nb),
         "DL_N_STREAMING": str(ns),

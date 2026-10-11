@@ -156,4 +156,4 @@ INDEXACAO_BASELINE = "I1_ZoneMaps"
 # particionamento (escrita Parquet simples, sem bloom/bitmap/sidecars),
 # em vez das 45 combinacoes P×I. Util para a primeira fase do estudo,
 # focada exclusivamente no particionamento.
-SEM_INDEXACAO = False
+SEM_INDEXACAO = True

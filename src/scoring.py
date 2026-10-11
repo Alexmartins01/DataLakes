@@ -191,6 +191,27 @@ def entropy_topsis(matriz, beneficio):
 
 ORDEM_IDX = ["SemIndex", "I1_ZoneMaps", "I2_Bitmap", "I3_Bloom", "I4_ColSketch"]
 
+# ── Estilos partilhados pelos graficos de linhas cross-volume ────────────────
+# Particao: cor + forma de marcador (cheio/oco) para desambiguar cores proximas.
+CORES_PART = {"P1_Range":"#FF991C","P2_Quantis":"#cb7700","P3_Gini":"#985800",
+              "P4_SOP":"#00c8d2","P5_Zorder":"#009ea6","P6_Hilbert":"#00767c",
+              "P7_AQWA":"#bbbaff","P8_QUILTS":"#8f8eff","P9_CompSort":"#625eff"}
+ESTILO_PART = {"P1_Range":("o",True),"P2_Quantis":("s",False),"P3_Gini":("D",True),
+               "P4_SOP":("^",False),"P5_Zorder":("v",True),"P6_Hilbert":("P",False),
+               "P7_AQWA":("X",True),"P8_QUILTS":("*",False),"P9_CompSort":("h",True)}
+# Indice: mesma logica (cor + marcador) para os graficos por-particao.
+# Nestes graficos os indices sao LINHAS: usam-se tons medios/saturados
+# (um por familia da paleta) com peso visual semelhante, em vez da escala
+# ordinal clara->escura usada nas barras/heatmaps do visualizacoes.py.
+CORES_IDX = {"SemIndex":"#908a88","I1_ZoneMaps":"#FF991C","I2_Bitmap":"#009ea6",
+             "I3_Bloom":"#625eff","I4_ColSketch":"#484543"}
+ESTILO_IDX = {"SemIndex":("o",True),"I1_ZoneMaps":("o",True),"I2_Bitmap":("o",True),
+              "I3_Bloom":("o",True),"I4_ColSketch":("o",True)}
+
+def _cor_part(t):  return CORES_PART.get(t, "#908a88")
+def _cor_idx(i):   return CORES_IDX.get(i, "#908a88")
+def _lbl(t):       return str(t).replace("_", "-")
+
 
 def indices_presentes(df):
     """Lista ordenada dos indices presentes."""
@@ -407,12 +428,10 @@ def comparar_volumes(nomes, out_dir=None):
     df_cmp.to_csv(csv_path, index=False, encoding="utf-8")
 
     # ── Bump chart ──────────────────────────────────────────────────────
-    CORES = {"P1_Range":"#6B7280","P2_Quantis":"#0EA5E9","P3_Gini":"#0F766E",
-             "P4_SOP":"#D97706","P5_Zorder":"#7C3AED","P6_Hilbert":"#9333EA",
-             "P7_AQWA":"#DC2626","P8_QUILTS":"#E11D48","P9_CompSort":"#65A30D"}
     def _p(t):   # particao, mesmo quando a chave e (particao, indice)
         return t[0] if isinstance(t, tuple) else t
-    def cor(t): return CORES.get(_p(t), "#64748B")
+    def cor(p): return CORES_PART.get(_p(p), "#908a88")
+
     def lbl(t):
         if isinstance(t, tuple):
             return " + ".join(str(c).replace("_", "-") for c in t)
@@ -479,15 +498,18 @@ def comparar_latencia_volumes(nomes, out_dir=None):
     import matplotlib.pyplot as plt
 
     nomes = _ordenar_volumes(nomes)
-    CORES = {"P1_Range":"#6B7280","P2_Quantis":"#0EA5E9","P3_Gini":"#0F766E",
-             "P4_SOP":"#D97706","P5_Zorder":"#7C3AED","P6_Hilbert":"#9333EA",
-             "P7_AQWA":"#DC2626","P8_QUILTS":"#E11D48","P9_CompSort":"#65A30D"}
-    def cor(t): return CORES.get(t, "#64748B")
-    def lbl(t): return t.replace("_", "-")
+    def cor(t): return _cor_part(t)
+    def lbl(t): return _lbl(t)
 
-    # lat[regime][tecnica][volume] = latencia media
+    # lat[regime][particao][volume]  = latencia da MELHOR combinacao P+I
+    # melhor_idx[regime][particao][volume] = qual o indice vencedor
+    # Para cada particao e volume, escolhe-se o indice de latencia MINIMA,
+    # de modo que cada curva represente a melhor combinacao possivel dessa
+    # particao (e a etiqueta na ponta diga qual e essa combinacao).
     regimes = ["skippable", "full_scan"]
     lat = {r: {} for r in regimes}
+    melhor_idx = {r: {} for r in regimes}
+    tem_indice = False
     volumes_ok = []
     for nome in nomes:
         caminho = _csv_mais_recente_de(nome)
@@ -498,12 +520,23 @@ def comparar_latencia_volumes(nomes, out_dir=None):
         if "tipo_acesso" not in df.columns:
             print(f"  [aviso] {nome} sem coluna tipo_acesso — ignorado")
             continue
+        tem_i = "indexacao_id" in df.columns
+        tem_indice = tem_indice or tem_i
         volumes_ok.append(nome)
         for r in regimes:
             sub = df[df["tipo_acesso"] == r]
-            med = sub.groupby("particao_id")["lat_media_ms"].mean()
-            for tec, v in med.items():
-                lat[r].setdefault(tec, {})[nome] = float(v)
+            if tem_i:
+                med = sub.groupby(["particao_id", "indexacao_id"])["lat_media_ms"].mean()
+                # por particao, o indice de latencia minima
+                for tec in med.index.get_level_values(0).unique():
+                    serie = med.xs(tec, level=0)
+                    i_venc = serie.idxmin()
+                    lat[r].setdefault(tec, {})[nome] = float(serie.min())
+                    melhor_idx[r].setdefault(tec, {})[nome] = i_venc
+            else:
+                med = sub.groupby("particao_id")["lat_media_ms"].mean()
+                for tec, v in med.items():
+                    lat[r].setdefault(tec, {})[nome] = float(v)
 
     if len(volumes_ok) < 2:
         print("  [erro] sao precisos pelo menos 2 volumes com tipo_acesso.")
@@ -525,34 +558,33 @@ def comparar_latencia_volumes(nomes, out_dir=None):
     x = list(range(len(volumes_ok)))
     tecnicas = [t for t in ORDEM_TECNICAS if t in lat["skippable"] or t in lat["full_scan"]]
 
-    # Estilo distinto por tecnica: todas as linhas SOLIDAS; a desambiguacao
-    # vem da cor + forma do marcador + preenchimento (cheio/oco). Isto separa
-    # linhas de cor parecida (P5/P6 roxos, P7/P8 vermelhos) sem poluir com
-    # tracejados.
-    ESTILO = {
-        "P1_Range":    dict(marker="o", fill=True),
-        "P2_Quantis":  dict(marker="s", fill=False),
-        "P3_Gini":     dict(marker="D", fill=True),
-        "P4_SOP":      dict(marker="^", fill=False),
-        "P5_Zorder":   dict(marker="v", fill=True),
-        "P6_Hilbert":  dict(marker="P", fill=False),
-        "P7_AQWA":     dict(marker="X", fill=True),
-        "P8_QUILTS":   dict(marker="*", fill=False),
-        "P9_CompSort": dict(marker="h", fill=True),
-    }
+    # abreviatura curta do indice para anotar em cada ponto (I1..I4 / Sem).
+    def _abrev_idx(i_id):
+        if i_id == "SemIndex":
+            return "Sem"
+        return i_id.split("_")[0]   # 'I2_Bitmap' -> 'I2'
 
     for ax, r in zip(axes, regimes):
         for tec in tecnicas:
             if tec not in lat[r]:
                 continue
-            ys = [score(r, v, lat[r][tec][v]) for v in volumes_ok if v in lat[r][tec]]
+            vols_t = [v for v in volumes_ok if v in lat[r][tec]]
+            ys = [score(r, v, lat[r][tec][v]) for v in vols_t]
             xs = [i for i, v in enumerate(volumes_ok) if v in lat[r][tec]]
-            est = ESTILO.get(tec, dict(marker="o", fill=True))
+            mk, fill = ESTILO_PART.get(tec, ("o", True))
             c = cor(tec)
-            ax.plot(xs, ys, "-", color=c, lw=2, marker=est["marker"],
+            ax.plot(xs, ys, "-", color=c, lw=2, marker=mk,
                     markersize=9, label=lbl(tec),
-                    markerfacecolor=(c if est["fill"] else "white"),
+                    markerfacecolor=(c if fill else "white"),
                     markeredgecolor=c, markeredgewidth=1.6)
+            # anotar, em cada ponto, o indice vencedor da combinacao (se houver)
+            if tem_indice and tec in melhor_idx[r]:
+                for xi, v, yi in zip(xs, vols_t, ys):
+                    i_venc = melhor_idx[r][tec].get(v)
+                    if i_venc is not None:
+                        ax.annotate(_abrev_idx(i_venc), (xi, yi),
+                                    textcoords="offset points", xytext=(0, 6),
+                                    ha="center", fontsize=6, color=c, fontweight="bold")
         ax.set_title(titulos[r], fontsize=12, fontweight="bold")
         ax.set_xticks(x)
         ax.set_xticklabels([v.rsplit("_", 1)[-1] for v in volumes_ok], fontsize=11)
@@ -562,10 +594,14 @@ def comparar_latencia_volumes(nomes, out_dir=None):
         ax.margins(x=0.08)   # espaco para os marcadores nas pontas
 
     axes[0].set_ylabel("Score de latencia relativo  (1 = mais rapida do volume)")
+    legenda_titulo = "Particao (etiqueta = indice vencedor)" if tem_indice else "Tecnica"
     axes[1].legend(fontsize=8, loc="center left", bbox_to_anchor=(1.02, 0.5),
-                   title="Tecnica")
+                   title=legenda_titulo)
+    subt = ("cada curva = melhor combinacao P+I da particao · etiqueta em cada "
+            "ponto = indice vencedor" if tem_indice
+            else "normalizacao por volume — foco na ordem das tecnicas, nao na degradacao absoluta")
     fig.suptitle("Evolucao da posicao relativa de latencia com o volume de dados\n"
-                 "(normalizacao por volume — foco na ordem das tecnicas, nao na degradacao absoluta)",
+                 f"({subt})",
                  fontsize=13, fontweight="bold", y=1.04)
     fig.tight_layout()
 
@@ -587,6 +623,279 @@ def _fmt_vencedor(chave):
         return " + ".join(str(c).replace("_", "-") for c in chave)
     return str(chave).replace("_", "-")
 
+def _recolher_lat_por_pi(nomes, regime="skippable"):
+    """
+    Recolhe latencia media por (indice, particao, volume) para um dado
+    regime de acesso ('skippable' ou 'full_scan'). Se um CSV nao tiver a
+    coluna 'tipo_acesso', usa todas as linhas (comportamento das fases
+    antigas). So considera CSVs com matriz P×I.
+    Devolve (lat, volumes_ok, idxs) onde lat[i_id][particao][volume] = ms.
+    """
+    nomes = _ordenar_volumes(nomes)
+    lat = {}                       # indice -> particao -> volume -> ms
+    volumes_ok, idxs_vistos = [], set()
+    for nome in nomes:
+        caminho = _csv_mais_recente_de(nome)
+        if not caminho:
+            print(f"  [aviso] sem CSV para {nome} — ignorado"); continue
+        df = pd.read_csv(caminho)
+        if "indexacao_id" not in df.columns:
+            print(f"  [aviso] {nome} sem coluna indexacao_id — ignorado"); continue
+        if "tipo_acesso" in df.columns:
+            df = df[df["tipo_acesso"] == regime]
+        if df.empty:
+            print(f"  [aviso] {nome} sem linhas para regime '{regime}' — ignorado")
+            continue
+        volumes_ok.append(nome)
+        med = df.groupby(["indexacao_id", "particao_id"])["lat_media_ms"].mean()
+        for (i_id, part), v in med.items():
+            idxs_vistos.add(i_id)
+            lat.setdefault(i_id, {}).setdefault(part, {})[nome] = float(v)
+    idxs = [i for i in ORDEM_IDX if i in idxs_vistos] + \
+           [i for i in sorted(idxs_vistos) if i not in ORDEM_IDX]
+    return lat, volumes_ok, idxs
+
+
+_ROTULO_REGIME = {"skippable": "queries SKIPPABLE", "full_scan": "queries FULL-SCAN"}
+
+
+def comparar_latencia_volumes_por_indice(nomes, out_dir=None, regime="skippable"):
+    """
+    Um PAINEL por tecnica de indexacao. Dentro de cada painel, uma curva por
+    particao (P1..P9) mostrando o SCORE DE LATENCIA relativo ao volume
+    (1 = mais rapida do painel/volume, 0 = mais lenta), com a MESMA
+    normalizacao por volume de comparar_latencia_volumes, mas aplicada
+    dentro de cada indice (cada painel reescala contra o seu proprio
+    min/max por volume). O foco e a posicao relativa das particoes e como
+    ela muda com a escala, isolada por tecnica de indexacao.
+
+    'regime' escolhe o tipo de acesso ('skippable' ou 'full_scan'); o nome
+    do ficheiro leva o sufixo do regime.
+    """
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    lat, volumes_ok, idxs = _recolher_lat_por_pi(nomes, regime=regime)
+    if len(volumes_ok) < 2:
+        print(f"  [erro] ({regime}) sao precisos pelo menos 2 volumes com indexacao.")
+        return None
+    if not idxs:
+        print(f"  [erro] ({regime}) nenhum CSV tinha matriz P×I."); return None
+
+    n = len(idxs)
+    ncols = 2 if n == 4 else min(n, 3)
+    nrows = (n + ncols - 1) // ncols
+    fig, axes = plt.subplots(nrows, ncols, figsize=(5.2*ncols, 4.6*nrows),
+                             sharey=True, squeeze=False)
+    axes = axes.reshape(-1)
+    x = list(range(len(volumes_ok)))
+
+    for k, i_id in enumerate(idxs):
+        ax = axes[k]
+        # normalizacao por volume, dentro deste indice
+        extremos = {}
+        for v in volumes_ok:
+            vals = [lat[i_id][p][v] for p in lat[i_id] if v in lat[i_id][p]]
+            extremos[v] = (min(vals), max(vals)) if vals else (0.0, 1.0)
+        def score(v, l):
+            lo, hi = extremos[v]
+            return 1.0 if hi == lo else (hi - l) / (hi - lo)
+
+        parts = [p for p in ORDEM_TECNICAS if p in lat[i_id]]
+        for tec in parts:
+            xs = [i for i, v in enumerate(volumes_ok) if v in lat[i_id][tec]]
+            ys = [score(v, lat[i_id][tec][v]) for v in volumes_ok if v in lat[i_id][tec]]
+            mk, fill = ESTILO_PART.get(tec, ("o", True))
+            c = _cor_part(tec)
+            ax.plot(xs, ys, "-", color=c, lw=2, marker=mk, markersize=8, label=_lbl(tec),
+                    markerfacecolor=(c if fill else "white"),
+                    markeredgecolor=c, markeredgewidth=1.5)
+        ax.set_title(_lbl(i_id), fontsize=12, fontweight="bold")
+        ax.set_xticks(x)
+        ax.set_xticklabels([v.rsplit("_", 1)[-1] for v in volumes_ok], fontsize=10)
+        ax.set_ylim(-0.05, 1.05); ax.grid(alpha=0.25); ax.margins(x=0.08)
+        if k % ncols == 0:
+            ax.set_ylabel("Score de latencia  (1 = mais rapida)")
+
+    for j in range(n, len(axes)):
+        axes[j].axis("off")
+    # legenda unica
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, fontsize=8, ncol=9, loc="lower center",
+               bbox_to_anchor=(0.5, -0.02), title="Particao")
+    fig.suptitle("Score de latencia por volume, um painel por tecnica de indexacao\n"
+                 f"({_ROTULO_REGIME.get(regime, regime)} · normalizacao por volume "
+                 "dentro de cada indice — foco na ordem das particoes)",
+                 fontsize=13, fontweight="bold", y=1.02)
+    fig.tight_layout(rect=[0, 0.03, 1, 1])
+
+    out_dir = out_dir or RESULTADOS_PATH
+    os.makedirs(out_dir, exist_ok=True)
+    png = os.path.join(out_dir,
+                       f"comparacao_volumes_latencia_por_indice_{regime}.png")
+    fig.savefig(png, dpi=140, bbox_inches="tight"); plt.close()
+    print(f"\n  Score de latencia por indice ({regime}) guardado:\n    {png}")
+    return png
+
+
+def comparar_latencia_volumes_por_particao(nomes, out_dir=None, regime="skippable"):
+    """
+    O INVERSO do grafico por-indice: um PAINEL por tecnica de particionamento
+    (P1..P9). Dentro de cada painel, uma curva por tecnica de indexacao
+    (SemIndex, I1..I4) mostrando o SCORE DE LATENCIA relativo ao volume
+    (1 = mais rapida do painel/volume). A normalizacao por volume e feita
+    DENTRO de cada particao (cada painel reescala contra o seu proprio
+    min/max por volume), pelo que o foco e qual o indice mais rapido para
+    aquela particao e se essa ordem muda com a escala.
+
+    'regime' escolhe o tipo de acesso; o ficheiro leva o sufixo do regime.
+    """
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    lat, volumes_ok, idxs = _recolher_lat_por_pi(nomes, regime=regime)
+    if len(volumes_ok) < 2:
+        print(f"  [erro] ({regime}) sao precisos pelo menos 2 volumes com indexacao.")
+        return None
+    if not idxs:
+        print(f"  [erro] ({regime}) nenhum CSV tinha matriz P×I."); return None
+
+    # reindexar: particao -> indice -> volume -> ms
+    parts = [p for p in ORDEM_TECNICAS if any(p in lat[i] for i in idxs)]
+    lat_p = {}
+    for i_id in idxs:
+        for p in lat[i_id]:
+            for v, ms in lat[i_id][p].items():
+                lat_p.setdefault(p, {}).setdefault(i_id, {})[v] = ms
+
+    n = len(parts)
+    ncols = 2 if n == 4 else min(n, 3)
+    nrows = (n + ncols - 1) // ncols
+    fig, axes = plt.subplots(nrows, ncols, figsize=(5.2*ncols, 4.6*nrows),
+                             sharey=True, squeeze=False)
+    axes = axes.reshape(-1)
+    x = list(range(len(volumes_ok)))
+
+    for k, p in enumerate(parts):
+        ax = axes[k]
+        # normalizacao por volume, dentro desta particao
+        extremos = {}
+        for v in volumes_ok:
+            vals = [lat_p[p][i][v] for i in lat_p[p] if v in lat_p[p][i]]
+            extremos[v] = (min(vals), max(vals)) if vals else (0.0, 1.0)
+        def score(v, l):
+            lo, hi = extremos[v]
+            return 1.0 if hi == lo else (hi - l) / (hi - lo)
+
+        idxs_desta = [i for i in idxs if i in lat_p[p]]
+        for i_id in idxs_desta:
+            xs = [j for j, v in enumerate(volumes_ok) if v in lat_p[p][i_id]]
+            ys = [score(v, lat_p[p][i_id][v]) for v in volumes_ok if v in lat_p[p][i_id]]
+            mk, fill = ESTILO_IDX.get(i_id, ("o", True))
+            c = _cor_idx(i_id)
+            ax.plot(xs, ys, "-", color=c, lw=2, marker=mk, markersize=8, label=_lbl(i_id),
+                    markerfacecolor=(c if fill else "white"),
+                    markeredgecolor=c, markeredgewidth=1.5)
+        ax.set_title(_lbl(p), fontsize=12, fontweight="bold")
+        ax.set_xticks(x)
+        ax.set_xticklabels([v.rsplit("_", 1)[-1] for v in volumes_ok], fontsize=10)
+        ax.set_ylim(-0.05, 1.05); ax.grid(alpha=0.25); ax.margins(x=0.08)
+        if k % ncols == 0:
+            ax.set_ylabel("Score de latencia  (1 = mais rapida)")
+
+    for j in range(n, len(axes)):
+        axes[j].axis("off")
+    h, l = axes[0].get_legend_handles_labels()
+    fig.legend(h, l, fontsize=8, ncol=len(idxs), loc="lower center",
+               bbox_to_anchor=(0.5, -0.02), title="Indexacao")
+    fig.suptitle("Score de latencia por volume, um painel por tecnica de particionamento\n"
+                 f"({_ROTULO_REGIME.get(regime, regime)} · normalizacao por volume "
+                 "dentro de cada particao — foco na ordem dos indices)",
+                 fontsize=13, fontweight="bold", y=1.02)
+    fig.tight_layout(rect=[0, 0.03, 1, 1])
+
+    out_dir = out_dir or RESULTADOS_PATH
+    os.makedirs(out_dir, exist_ok=True)
+    png = os.path.join(out_dir,
+                       f"comparacao_volumes_latencia_por_particao_{regime}.png")
+    fig.savefig(png, dpi=140, bbox_inches="tight"); plt.close()
+    print(f"\n  Score de latencia por particao ({regime}) guardado:\n    {png}")
+    return png
+
+
+def comparar_melhor_indice_por_particao(nomes, out_dir=None):
+    """
+    Para cada particao P1..P9, escolhe em cada volume o indice de LATENCIA
+    MINIMA (a melhor combinacao P+I desse volume) e desenha a latencia
+    absoluta desse vencedor ao longo dos volumes. Anota, em cada ponto, qual
+    o indice vencedor — mostrando se a melhor escolha de indice muda com a
+    escala. Eixo y em ms (menor = melhor); latencia absoluta, nao score,
+    porque aqui interessa a magnitude da melhor combinacao possivel.
+    """
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    lat, volumes_ok, idxs = _recolher_lat_por_pi(nomes)
+    if len(volumes_ok) < 2:
+        print("  [erro] sao precisos pelo menos 2 volumes com indexacao."); return None
+    if not idxs:
+        print("  [erro] nenhum CSV tinha matriz P×I."); return None
+
+    def cor(t): return CORES_PART.get(t, "#908a88")
+    def lbl(t): return t.replace("_", "-")
+    def lbl_i(i): return i.replace("_", "-")
+
+    # reorganizar: por particao, por volume -> (melhor_indice, latencia)
+    parts = [p for p in ORDEM_TECNICAS
+             if any(p in lat[i] for i in idxs)]
+    melhor = {}  # particao -> volume -> (i_id, ms)
+    for p in parts:
+        for v in volumes_ok:
+            candidatos = [(i, lat[i][p][v]) for i in idxs
+                          if p in lat[i] and v in lat[i][p]]
+            if candidatos:
+                melhor.setdefault(p, {})[v] = min(candidatos, key=lambda t: t[1])
+
+    x = list(range(len(volumes_ok)))
+    fig, ax = plt.subplots(figsize=(2.6 * len(volumes_ok) + 5, 7))
+    for p in parts:
+        if p not in melhor:
+            continue
+        xs = [i for i, v in enumerate(volumes_ok) if v in melhor[p]]
+        ys = [melhor[p][v][1] for v in volumes_ok if v in melhor[p]]
+        ax.plot(xs, ys, "-o", color=cor(p), lw=2.2, markersize=8,
+                markeredgecolor="white", markeredgewidth=1.2, label=lbl(p))
+        # anotar o indice vencedor em cada ponto
+        for xi, v in zip(xs, [v for v in volumes_ok if v in melhor[p]]):
+            i_id, ms = melhor[p][v]
+            ax.annotate(lbl_i(i_id), (xi, ms), textcoords="offset points",
+                        xytext=(0, 7), ha="center", fontsize=6.5,
+                        color=cor(p), fontweight="bold")
+
+    ax.set_xticks(x)
+    ax.set_xticklabels([v.rsplit("_", 1)[-1] for v in volumes_ok], fontsize=11)
+    ax.set_xlabel("Volume de dados")
+    ax.set_ylabel("Latencia da melhor combinacao P+I (ms) — menor e melhor")
+    ax.grid(alpha=0.25); ax.margins(x=0.10)
+    ax.legend(fontsize=8, loc="center left", bbox_to_anchor=(1.02, 0.5),
+              title="Particao")
+    ax.set_title("Melhor combinacao por particao ao longo do volume\n"
+                 "(indice de latencia minima em cada volume; etiqueta = indice vencedor)",
+                 fontsize=13, fontweight="bold")
+    fig.tight_layout()
+
+    out_dir = out_dir or RESULTADOS_PATH
+    os.makedirs(out_dir, exist_ok=True)
+    png = os.path.join(out_dir, "comparacao_volumes_melhor_indice_por_particao.png")
+    fig.savefig(png, dpi=140, bbox_inches="tight"); plt.close()
+    print(f"\n  Melhor combinacao por particao guardada:\n    {png}")
+    return png
+
+
+
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Scoring Entropy-Weight + TOPSIS")
@@ -602,6 +911,11 @@ if __name__ == "__main__":
         nomes = [s.strip() for s in args.comparar_volumes.split(",") if s.strip()]
         comparar_volumes(nomes)
         comparar_latencia_volumes(nomes)
+        # score de latencia por indice e por particao, em ambos os regimes
+        for regime in ("skippable", "full_scan"):
+            comparar_latencia_volumes_por_indice(nomes, regime=regime)
+            comparar_latencia_volumes_por_particao(nomes, regime=regime)
+        comparar_melhor_indice_por_particao(nomes)
         raise SystemExit(0)
 
     df = pd.read_csv(args.csv) if args.csv else _carregar_csv()

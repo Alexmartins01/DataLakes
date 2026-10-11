@@ -1,0 +1,43 @@
+1 introducao
+-contexto
+-motivacao
+- objetivos
+- plano de trabalho
+-organizacao do documento
+
+Survey Lago de dados (manter a estrutura que tenho no rpd)
+-2.1	Emergência dos Lagos de Dados
+-2.2	Os lagos de dados
+-2.3	As Arquiteturas dos Lagos de Dados
+-2.4	Gestão, Governação e Segurança
+-2.5	Processamento e Análise de Dados
+-2.6	Casos de Aplicação
+
+3	Particionamento e Indexação de Dados em Lagos de Dados
+-3.1	Particionamento e Indexação
+-3.2	Particionamento de Dados
+-3.3	Particionamento em Lagos de Dados
+-3.4	Indexação de Dados
+-3.5	Particionamento vs. Indexação
+-3.6	Casos de Aplicações
+
+4	Trabalho Realizado
+- modelo de trabalho (aqui apresento o ambiente de trabalho, protocolo experimental e faco uma validacao do workload)
+- Conjunto de dados e queries (apresento o conjunto de dados e apresento e valido as queries)
+- validacao de tecnicas de particionamento e indexacao
+- metricas de avaliacao
+- analise de resultados
+ - fator 1 particionamento
+ - fator 2 volume de dados
+ - fator 3 indexacao
+ - conclusoes dos resultados (aqui agrego a informacao dos subcapitulos anteriores
+
+5 Trabalho Futuro
+6 Comentario final
+
+estado da arte
+contribuicao
+aplicacoes
+conclusoes
+plano de trabalho
+bibliografia
