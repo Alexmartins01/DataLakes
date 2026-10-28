@@ -28,6 +28,12 @@ NOTA METODOLOGICA (importante para a tese):
   entropy weight, nao um artefacto. Os pesos calculados sao reportados de
   forma transparente em cada execucao.
 
+NOTA SOBRE O CONJUNTO DE TECNICAS:
+  O score TOPSIS e relativo ao conjunto de alternativas. Todos os CSV sao
+  lidos atraves de tecnicas.normalizar_tecnicas(), que retira a QUILTS e
+  renumera a CompSort (P9 -> P8), pelo que os resultados gravados antes
+  dessa alteracao podem ser reutilizados sem repetir o benchmark.
+
 Uso programatico:
     from scoring import entropy_topsis
     res = entropy_topsis(matriz_df, beneficio={"latencia_ms": False,
@@ -49,6 +55,8 @@ from dataclasses import dataclass, field
 import numpy as np
 import pandas as pd
 
+from tecnicas import normalizar_tecnicas, ORDEM_TECNICAS
+
 # Reutiliza o caminho de resultados do projeto, se disponivel.
 try:
     from config import BASE_DIR
@@ -58,8 +66,12 @@ except Exception:
     RESULTADOS_PATH = os.path.join(BASE_DIR, "resultados", "completo")
 
 
-ORDEM_TECNICAS = ["P1_Range", "P2_Quantis", "P3_Gini", "P4_SOP", "P5_Zorder",
-                  "P6_Hilbert", "P7_AQWA", "P8_QUILTS", "P9_CompSort"]
+def ler_bruto(caminho):
+    """
+    Le um CSV de resultados e normaliza o conjunto de tecnicas (retira a
+    QUILTS, renumera a CompSort). Ponto unico de leitura deste modulo.
+    """
+    return normalizar_tecnicas(pd.read_csv(caminho))
 
 
 @dataclass
@@ -195,10 +207,10 @@ ORDEM_IDX = ["SemIndex", "I1_ZoneMaps", "I2_Bitmap", "I3_Bloom", "I4_ColSketch"]
 # Particao: cor + forma de marcador (cheio/oco) para desambiguar cores proximas.
 CORES_PART = {"P1_Range":"#FF991C","P2_Quantis":"#cb7700","P3_Gini":"#985800",
               "P4_SOP":"#00c8d2","P5_Zorder":"#009ea6","P6_Hilbert":"#00767c",
-              "P7_AQWA":"#bbbaff","P8_QUILTS":"#8f8eff","P9_CompSort":"#625eff"}
+              "P7_AQWA":"#bbbaff","P8_CompSort":"#625eff"}
 ESTILO_PART = {"P1_Range":("o",True),"P2_Quantis":("s",False),"P3_Gini":("D",True),
                "P4_SOP":("^",False),"P5_Zorder":("v",True),"P6_Hilbert":("P",False),
-               "P7_AQWA":("X",True),"P8_QUILTS":("*",False),"P9_CompSort":("h",True)}
+               "P7_AQWA":("X",True),"P8_CompSort":("h",True)}
 # Indice: mesma logica (cor + marcador) para os graficos por-particao.
 # Nestes graficos os indices sao LINHAS: usam-se tons medios/saturados
 # (um por familia da paleta) com peso visual semelhante, em vez da escala
@@ -231,7 +243,7 @@ def _chaves_agrupamento(df):
     """
     Por que colunas agregar: so a particao (fases 1/2) ou a combinacao
     particao × indice (fase 3). No segundo caso, cada linha da matriz de
-    decisao e uma COMBINACAO, e o TOPSIS ordena as 36 combinacoes.
+    decisao e uma COMBINACAO, e o TOPSIS ordena as 32 combinacoes.
     """
     return ["particao_id", "indexacao_id"] if tem_indexacao(df) else ["particao_id"]
 
@@ -263,6 +275,7 @@ def matriz_desempenho(df):
     As full-scan leem tudo independentemente do layout, pelo que incluí-las
     enviesaria o score.
     """
+    df = normalizar_tecnicas(df)
     base = df[df["tipo_acesso"] == "skippable"] if "tipo_acesso" in df.columns else df
     chaves = _chaves_agrupamento(df)
 
@@ -306,6 +319,7 @@ def matriz_custo(df):
     Cada criterio e propriedade da variante (1 valor por combinacao), nao da
     query, por isso usa-se o primeiro valor de cada grupo.
     """
+    df = normalizar_tecnicas(df)
     chaves = _chaves_agrupamento(df)
     cols_por_tecnica = {}
 
@@ -356,7 +370,7 @@ def _carregar_csv():
         fs = sorted(glob.glob(os.path.join(RESULTADOS_PATH, "bruto_*.csv")))
     if not fs:
         raise SystemExit("Sem CSV de resultados em " + RESULTADOS_PATH)
-    return pd.read_csv(fs[-1])
+    return ler_bruto(fs[-1])
 
 
 def _csv_mais_recente_de(nome):
@@ -397,7 +411,7 @@ def comparar_volumes(nomes, out_dir=None):
         if not caminho:
             print(f"  [aviso] sem CSV para {nome} — ignorado")
             continue
-        df = pd.read_csv(caminho)
+        df = ler_bruto(caminho)
         try:
             res = score_dataset(df)
         except Exception as e:
@@ -516,7 +530,7 @@ def comparar_latencia_volumes(nomes, out_dir=None):
         if not caminho:
             print(f"  [aviso] sem CSV para {nome} — ignorado")
             continue
-        df = pd.read_csv(caminho)
+        df = ler_bruto(caminho)
         if "tipo_acesso" not in df.columns:
             print(f"  [aviso] {nome} sem coluna tipo_acesso — ignorado")
             continue
@@ -638,7 +652,7 @@ def _recolher_lat_por_pi(nomes, regime="skippable"):
         caminho = _csv_mais_recente_de(nome)
         if not caminho:
             print(f"  [aviso] sem CSV para {nome} — ignorado"); continue
-        df = pd.read_csv(caminho)
+        df = ler_bruto(caminho)
         if "indexacao_id" not in df.columns:
             print(f"  [aviso] {nome} sem coluna indexacao_id — ignorado"); continue
         if "tipo_acesso" in df.columns:
@@ -662,7 +676,7 @@ _ROTULO_REGIME = {"skippable": "queries SKIPPABLE", "full_scan": "queries FULL-S
 def comparar_latencia_volumes_por_indice(nomes, out_dir=None, regime="skippable"):
     """
     Um PAINEL por tecnica de indexacao. Dentro de cada painel, uma curva por
-    particao (P1..P9) mostrando o SCORE DE LATENCIA relativo ao volume
+    particao (P1..P8) mostrando o SCORE DE LATENCIA relativo ao volume
     (1 = mais rapida do painel/volume, 0 = mais lenta), com a MESMA
     normalizacao por volume de comparar_latencia_volumes, mas aplicada
     dentro de cada indice (cada painel reescala contra o seu proprio
@@ -722,7 +736,7 @@ def comparar_latencia_volumes_por_indice(nomes, out_dir=None, regime="skippable"
         axes[j].axis("off")
     # legenda unica
     h, l = axes[0].get_legend_handles_labels()
-    fig.legend(h, l, fontsize=8, ncol=9, loc="lower center",
+    fig.legend(h, l, fontsize=8, ncol=max(1, len(l)), loc="lower center",
                bbox_to_anchor=(0.5, -0.02), title="Particao")
     fig.suptitle("Score de latencia por volume, um painel por tecnica de indexacao\n"
                  f"({_ROTULO_REGIME.get(regime, regime)} · normalizacao por volume "
@@ -742,7 +756,7 @@ def comparar_latencia_volumes_por_indice(nomes, out_dir=None, regime="skippable"
 def comparar_latencia_volumes_por_particao(nomes, out_dir=None, regime="skippable"):
     """
     O INVERSO do grafico por-indice: um PAINEL por tecnica de particionamento
-    (P1..P9). Dentro de cada painel, uma curva por tecnica de indexacao
+    (P1..P8). Dentro de cada painel, uma curva por tecnica de indexacao
     (SemIndex, I1..I4) mostrando o SCORE DE LATENCIA relativo ao volume
     (1 = mais rapida do painel/volume). A normalizacao por volume e feita
     DENTRO de cada particao (cada painel reescala contra o seu proprio
@@ -827,7 +841,7 @@ def comparar_latencia_volumes_por_particao(nomes, out_dir=None, regime="skippabl
 
 def comparar_melhor_indice_por_particao(nomes, out_dir=None):
     """
-    Para cada particao P1..P9, escolhe em cada volume o indice de LATENCIA
+    Para cada particao P1..P8, escolhe em cada volume o indice de LATENCIA
     MINIMA (a melhor combinacao P+I desse volume) e desenha a latencia
     absoluta desse vencedor ao longo dos volumes. Anota, em cada ponto, qual
     o indice vencedor — mostrando se a melhor escolha de indice muda com a
@@ -918,7 +932,7 @@ if __name__ == "__main__":
         comparar_melhor_indice_por_particao(nomes)
         raise SystemExit(0)
 
-    df = pd.read_csv(args.csv) if args.csv else _carregar_csv()
+    df = ler_bruto(args.csv) if args.csv else _carregar_csv()
     datasets = [args.dataset] if args.dataset else (
         sorted(df["dataset"].unique()) if "dataset" in df.columns else [None])
 

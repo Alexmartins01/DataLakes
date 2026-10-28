@@ -1,22 +1,39 @@
 """
 11_construir_matrices.py
-Aplica a matriz completa P×I (9×5=45 combinacoes) a cada um dos 5 datasets.
+Aplica a matriz completa P×I (8×4=32 combinacoes) a cada dataset.
 
 Estrutura de saida:
-  data/experiments/
-    normal/matrix/P1_Range_I1_ZoneMaps/  ...  P9_CompSort_I4_ColSketch/
+  data/gold/
+    normal/matrix/P1_Range_I1_ZoneMaps/  ...  P8_CompSort_I4_ColSketch/
     bt_g1/matrix/  (idem)
     bt_g2/matrix/  (idem)
     bt_g3/matrix/  (idem)
     bt_g4/matrix/  (idem)
 
-Reutiliza todas as tecnicas de 07_tecnicas_gold.py.
-Lê os dados raw de cada dataset (sem passar pela Silver — dados ja limpos).
+Le a Silver unificada de cada dataset.
+
+Nota: a tecnica QUILTS foi retirada do estudo (na implementacao adotada
+selecionava as mesmas colunas e gerava as mesmas particoes que a AQWA).
+A CompSort, antes P9, passou a ser a P8. Na proxima execucao, as pastas
+'P8_QUILTS_*' sao removidas e as 'P9_CompSort_*' renomeadas para
+'P8_CompSort_*' sem reconstruir os dados (ver _migrar_nomes_antigos).
+
+Construcao parcial e mudanca de modo:
+    python construir_matrices.py --dataset normal_25x --tecnicas P5,P6
+        reconstroi so a Z-order e a Hilbert; as restantes ficam como estao.
+        (a variavel de ambiente DL_TECNICAS=P5,P6 tem o mesmo efeito e e
+        tambem lida pelo benchmark_completo.py)
+    python construir_matrices.py --dataset normal_25x --tecnicas nenhuma
+        nao constroi nada; so arruma a pasta matrix para o modo em curso
+        (SEM_INDEXACAO), repondo as variantes desse modo que tinham sido
+        guardadas. Mudar de modo ja nao apaga as variantes do outro modo.
 """
 import os
+import re
 import sys
 import glob
 import json
+import shutil
 import time
 import math
 import base64
@@ -34,6 +51,7 @@ import duckdb
 from config import BASE_DIR, LOG_DIR, datasets_a_processar as cfg_datasets
 from config import SEM_INDEXACAO
 from queries import QUERIES_BASE
+from tecnicas import TECNICAS_REMOVIDAS, TECNICAS_RENOMEADAS
 
 # ── Caminhos ─────────────────────────────────────────────────
 SILVER_PATH = os.path.join(BASE_DIR, "data", "silver")
@@ -62,8 +80,8 @@ COLS_ALTA_CARD  = ["cliente_id", "produto_id"]
 COLS_TEMPORAIS  = ["ano", "mes", "dia"]
 
 # Workload derivado do catalogo real de queries (queries.py).
-# AQWA e QUILTS usam a frequencia de colunas de filtro deste workload
-# para decidir as colunas de particao — agora reflecte as 62 queries.
+# A AQWA usa a frequencia de colunas de filtro deste workload para decidir
+# as colunas de particao — reflecte as 62 queries do catalogo.
 def workload_frequencias():
     """Conta a frequencia de cada coluna de filtro no catalogo de queries."""
     freq = Counter()
@@ -189,7 +207,7 @@ def guardar_meta(path, meta):
         json.dump(meta, fh, indent=2, ensure_ascii=False)
 
 # ═══════════════════════════════════════════════════════════════
-# TÉCNICAS DE PARTICIONAMENTO (mesmas do 07)
+# TÉCNICAS DE PARTICIONAMENTO
 # ═══════════════════════════════════════════════════════════════
 
 def gini(series, max_null_pct=0.5):
@@ -323,84 +341,177 @@ def p4_sop(df, n_blocos=20):
     df = df.drop(columns=drop)
     return df, ["_bloco_sop", "ano"], union_vecs
 
-def compute_zorder(df, cols, n_bits=12):
-    normed = []
-    for col in cols:
-        if col not in df.columns:
-            normed.append(np.zeros(len(df), dtype=np.int64))
-            continue
-        if df[col].dtype == object:
-            cats = {v: i for i, v in enumerate(df[col].dropna().unique())}
-            vals = df[col].map(cats).fillna(0).to_numpy(dtype=np.float64)
-        else:
-            vals = pd.to_numeric(df[col], errors="coerce").fillna(0).to_numpy(dtype=np.float64)
-        mn, mx = vals.min(), vals.max()
-        scaled = ((vals - mn) / (mx - mn) * (2**n_bits - 1)).astype(np.int64) if mx > mn else np.zeros(len(df), dtype=np.int64)
-        normed.append(scaled)
-    result = np.zeros(len(df), dtype=np.int64)
-    for bit in range(n_bits):
-        for i, v in enumerate(normed):
-            result |= ((v >> bit) & 1) << (bit * len(normed) + i)
-    return result
+# ───────────────────────────────────────────────────────────────
+# Curvas de preenchimento do espaco (P5 Z-order e P6 Hilbert)
+#
+# As duas tecnicas partilham tudo exceto a curva, para que a comparacao
+# isole o efeito da curva:
+#   1. COLUNAS — as N_COLS_CURVA colunas mais frequentes nos filtros do
+#      catalogo de queries, como na linha de base de Gao et al. (2024),
+#      "equal-weight Z-order": igual numero de bits para as tres colunas
+#      mais frequentes do workload.
+#   2. CODIFICACAO — cada coluna e convertida num inteiro de N_BITS_CURVA
+#      bits (texto: ordem alfabetica dos valores distintos; numeros: escala
+#      min-max). O artigo nao especifica a codificacao.
+#   3. CURVA — Z-order (bits intercalados em rotacao) ou Hilbert a N
+#      dimensoes; os registos sao ordenados pelo valor da curva.
+#   4. BLOCOS — dentro de cada ano, a ordem da curva e cortada em
+#      N_BLOCOS_CURVA blocos CONTIGUOS com igual numero de registos, cada
+#      um escrito num ficheiro. Aproxima os blocos de tamanho fixo do
+#      artigo. O nivel 'ano' nas diretorias NAO vem do artigo: e mantido
+#      por todas as tecnicas deste estudo particionarem por diretorias.
+#
+# A exclusao de dados destas tecnicas faz-se pelas estatisticas min/max do
+# Parquet dentro dos ficheiros (zone maps), e nao pelas diretorias — o
+# identificador do bloco nao e uma coluna que as queries filtrem.
+# ───────────────────────────────────────────────────────────────
+
+N_COLS_CURVA   = 3     # colunas da curva (Gao et al.: as tres mais frequentes)
+N_BITS_CURVA   = 12    # bits por coluna
+N_BLOCOS_CURVA = 8     # blocos contiguos por ano
+
+
+def colunas_curva(df, n=N_COLS_CURVA):
+    """
+    As n colunas mais frequentes nos filtros do catalogo de queries, entre as
+    de baixa/media cardinalidade e temporais presentes no DataFrame.
+    Empates resolvem-se pela ordem em que as colunas aparecem pela primeira
+    vez no catalogo (Counter.most_common e estavel), para o resultado ser
+    deterministico.
+    """
+    elegiveis = set(COLS_BAIXA_CARD + COLS_TEMPORAIS)
+    freq = workload_frequencias()
+    cols = [c for c, _ in freq.most_common() if c in df.columns and c in elegiveis][:n]
+    if len(cols) < n:   # catalogo sem filtros suficientes: completa com as restantes
+        cols += [c for c in COLS_BAIXA_CARD + COLS_TEMPORAIS
+                 if c in df.columns and c not in cols][:n - len(cols)]
+    return cols
+
+
+def codificar_coluna(serie, n_bits=N_BITS_CURVA):
+    """
+    Converte uma coluna num inteiro em [0, 2^n_bits - 1].
+
+    Texto (qualquer dtype nao numerico — no pandas 3 o texto tem dtype 'str',
+    nao 'object'): codigo pela ordem alfabetica dos valores distintos, com os
+    nulos num codigo proprio no fim. Numeros: escala min-max, nulos no minimo.
+    """
+    topo = (1 << n_bits) - 1
+    if not pd.api.types.is_numeric_dtype(serie):
+        txt = serie.astype("string")
+        valores = sorted(txt.dropna().unique())
+        mapa = {v: i for i, v in enumerate(valores)}
+        cod = txt.map(mapa).astype("float64").fillna(len(valores)).to_numpy(dtype=np.int64)
+        k = int(cod.max()) if len(cod) else 0
+        return (cod * topo // k).astype(np.int64) if k > 0 else np.zeros(len(serie), dtype=np.int64)
+    vals = pd.to_numeric(serie, errors="coerce").astype("float64")
+    mn, mx = vals.min(), vals.max()
+    if not (mx > mn):
+        return np.zeros(len(serie), dtype=np.int64)
+    return ((vals.fillna(mn) - mn) / (mx - mn) * topo).to_numpy().astype(np.int64)
+
+
+def zorder_index(coords, n_bits=N_BITS_CURVA):
+    """
+    Valor Z-order de um ponto: bits das coordenadas intercalados em rotacao
+    (round-robin), com igual numero de bits por coluna.
+    """
+    z = 0
+    for bit in range(n_bits - 1, -1, -1):
+        for c in coords:
+            z = (z << 1) | ((int(c) >> bit) & 1)
+    return z
+
+
+def hilbert_index(coords, n_bits=N_BITS_CURVA):
+    """
+    Posicao de um ponto na curva de Hilbert a N dimensoes (algoritmo de
+    Skilling, "Programming the Hilbert curve", 2004). Ao contrario da
+    Z-order, pontos consecutivos na curva sao sempre celulas adjacentes.
+    """
+    x = [int(c) for c in coords]
+    n = len(x)
+    m = 1 << (n_bits - 1)
+    q = m
+    while q > 1:                      # desfazer o excesso de trabalho
+        p = q - 1
+        for i in range(n):
+            if x[i] & q:
+                x[0] ^= p
+            else:
+                t = (x[0] ^ x[i]) & p
+                x[0] ^= t
+                x[i] ^= t
+        q >>= 1
+    for i in range(1, n):             # codigo de Gray
+        x[i] ^= x[i - 1]
+    t = 0
+    q = m
+    while q > 1:
+        if x[n - 1] & q:
+            t ^= q - 1
+        q >>= 1
+    for i in range(n):
+        x[i] ^= t
+    h = 0                             # intercalar a forma transposta
+    for bit in range(n_bits - 1, -1, -1):
+        for i in range(n):
+            h = (h << 1) | ((x[i] >> bit) & 1)
+    return h
+
+
+def _valor_curva(df, cols, fn_indice, n_bits=N_BITS_CURVA):
+    """
+    Valor da curva para cada linha. A curva e calculada uma vez por
+    combinacao DISTINTA de coordenadas e propagada as linhas, o que evita
+    um ciclo Python por registo (as colunas tem poucos valores distintos).
+    """
+    coords = np.column_stack([codificar_coluna(df[c], n_bits) for c in cols])
+    unicos, inverso = np.unique(coords, axis=0, return_inverse=True)
+    valores = np.array([fn_indice(u, n_bits) for u in unicos], dtype=np.int64)
+    return valores[np.asarray(inverso).reshape(-1)]
+
+
+def _particionar_por_curva(df, fn_indice, col_bloco, rotulo):
+    """
+    Passos comuns a Z-order e Hilbert: escolher colunas, calcular a curva,
+    ordenar e cortar em blocos contiguos de igual numero de registos por ano.
+    """
+    df = df.copy()
+    cols = colunas_curva(df)
+    log.info(f"    {rotulo}: {cols}")
+    df["ano"] = pd.to_numeric(
+        pd.to_datetime(df["timestamp"], errors="coerce").dt.year,
+        errors="coerce").astype("Int64")
+    df["_curva"] = _valor_curva(df, cols, fn_indice)
+    df = df.sort_values(["ano", "_curva"], kind="stable")
+    grupos = df.groupby("ano", dropna=False)
+    posicao = grupos.cumcount().to_numpy(dtype=np.int64)
+    tamanho = grupos["_curva"].transform("size").to_numpy(dtype=np.int64)
+    df[col_bloco] = (posicao * N_BLOCOS_CURVA // np.maximum(tamanho, 1)).astype(int)
+    df = df.drop(columns=["_curva"])
+    return df, ["ano", col_bloco], None
+
 
 def p5_zorder(df):
-    df = df.copy()
-    candidatas = [c for c in COLS_BAIXA_CARD + COLS_TEMPORAIS if c in df.columns]
-    ginis_c = {c: gini(df[c]) for c in candidatas}
-    top3 = [c for c, _ in sorted(ginis_c.items(), key=lambda x: x[1])[:3]]
-    log.info(f"    P5 Z-order: {top3}")
-    df["_zorder"] = compute_zorder(df, top3)
-    df = df.sort_values("_zorder")
-    df["ano"] = pd.to_numeric(
-        pd.to_datetime(df["timestamp"], errors="coerce").dt.year,
-        errors="coerce").astype("Int64")
-    n_buckets = 8
-    df["_zbucket"] = (df["_zorder"] % (2**20) // (2**20 // n_buckets)).astype(int)
-    df = df.drop(columns=["_zorder"])
-    return df, ["ano", "_zbucket"], None
+    """
+    Z-order — linha de base "equal-weight" de Gao et al. (2024): igual numero
+    de bits para as tres colunas mais frequentes do workload, intercalados em
+    rotacao; ordem cortada em blocos contiguos. Nao implementa a alocacao
+    aprendida de bits, que e a contribuicao do artigo.
+    """
+    return _particionar_por_curva(df, zorder_index, "_zbucket", "P5 Z-order")
 
-def xy_to_hilbert(x, y, p=8):
-    n = 1 << p
-    d = 0
-    s = n >> 1
-    while s > 0:
-        rx = 1 if (x & s) > 0 else 0
-        ry = 1 if (y & s) > 0 else 0
-        d += s * s * ((3 * rx) ^ ry)
-        if ry == 0:
-            if rx == 1:
-                x = n - 1 - x
-                y = n - 1 - y
-            x, y = y, x
-        s >>= 1
-    return d
 
 def p6_hilbert(df):
-    df = df.copy()
-    candidatas = [c for c in COLS_BAIXA_CARD + COLS_TEMPORAIS if c in df.columns]
-    ginis_c = {c: gini(df[c]) for c in candidatas}
-    col1, col2 = [c for c, _ in sorted(ginis_c.items(), key=lambda x: x[1])[:2]]
-    log.info(f"    P6 Hilbert: {col1}, {col2}")
-    P, N_H = 8, 1 << 8
-    def normalizar(series):
-        v = pd.to_numeric(series, errors="coerce").fillna(0)
-        if series.dtype == object:
-            cats = {val: i for i, val in enumerate(series.dropna().unique())}
-            v = series.map(cats).fillna(0)
-        mn, mx = v.min(), v.max()
-        return ((v - mn) / (mx - mn) * (N_H - 1)).astype(int) if mx > mn else pd.Series(0, index=series.index)
-    x_vals = normalizar(df[col1]).values
-    y_vals = normalizar(df[col2]).values
-    h_idx = np.array([xy_to_hilbert(int(x), int(y), P) for x, y in zip(x_vals, y_vals)])
-    df["_hilbert"] = h_idx
-    df = df.sort_values("_hilbert")
-    max_h = h_idx.max() if h_idx.max() > 0 else 1
-    df["_hbucket"] = (df["_hilbert"] / max_h * 7).astype(int)
-    df["ano"] = pd.to_numeric(
-        pd.to_datetime(df["timestamp"], errors="coerce").dt.year,
-        errors="coerce").astype("Int64")
-    df = df.drop(columns=["_hilbert"])
-    return df, ["ano", "_hbucket"], None
+    """
+    Curva de Hilbert sobre as MESMAS colunas e com os MESMOS blocos que a
+    Z-order: so muda a curva. Do HCIndex (Wang et al., 2023) reproduz apenas
+    o principio de linearizacao por curva de Hilbert; o sistema-alvo (HBase)
+    e os algoritmos de pre-particao e de particao em subespacos nao foram
+    implementados.
+    """
+    return _particionar_por_curva(df, hilbert_index, "_hbucket", "P6 Hilbert")
 
 def p7_aqwa(df):
     """
@@ -427,34 +538,7 @@ def p7_aqwa(df):
             top[top.index(col)] = f"_aqwa_{col}"
     return df, top, None
 
-def p8_quilts(df):
-    """
-    QUILTS — query-aware + skew-tolerant: deriva as colunas do workload
-    real (queries.py) e aplica quantis onde ha skew/alta cardinalidade.
-    """
-    freq_cols = workload_frequencias()
-    elegiveis = set(COLS_BAIXA_CARD + COLS_TEMPORAIS)
-    top_query_cols = [c for c, _ in freq_cols.most_common()
-                      if c in df.columns and c in elegiveis][:2]
-    df = df.copy()
-    part_cols = []
-    for col in top_query_cols:
-        if df[col].nunique() > 20:
-            q_col = f"_quilts_q_{col}"
-            df[q_col] = pd.qcut(
-                pd.to_numeric(df[col], errors="coerce").fillna(0),
-                q=8, labels=False, duplicates="drop"
-            ).fillna(0).astype(int)
-            part_cols.append(q_col)
-        else:
-            part_cols.append(col)
-    df["_quilts_z"] = compute_zorder(df, top_query_cols[:2] if len(top_query_cols) >= 2
-                                     else top_query_cols + top_query_cols)
-    df = df.sort_values("_quilts_z").drop(columns=["_quilts_z"])
-    log.info(f"    P8 QUILTS: {part_cols}")
-    return df, part_cols, None
-
-def p9_compsort(df):
+def p8_compsort(df):
     df = df.copy()
     sort_order = [c for c, _ in sorted(
         {c: gini(df[c]) for c in COLS_BAIXA_CARD if c in df.columns}.items(),
@@ -462,7 +546,7 @@ def p9_compsort(df):
     )]
     if sort_order:
         df = df.sort_values(sort_order)
-    log.info(f"    P9 CompSort: {sort_order}")
+    log.info(f"    P8 CompSort: {sort_order}")
     return df, ["ano", "mes"], sort_order
 
 PARTICOES = {
@@ -470,11 +554,10 @@ PARTICOES = {
     "P2_Quantis":  (p2_quantis,  "Quantis — Jigsaw"),
     "P3_Gini":     (p3_gini,     "Gini Impurity — data-driven"),
     "P4_SOP":      (p4_sop,      "SOP — workload-driven"),
-    "P5_Zorder":   (p5_zorder,   "Z-order — multi-dimensional"),
-    "P6_Hilbert":  (p6_hilbert,  "Hilbert curve — HCIndex"),
+    "P5_Zorder":   (p5_zorder,   "Z-order — 3 colunas do workload, blocos contiguos"),
+    "P6_Hilbert":  (p6_hilbert,  "Hilbert 3D — mesmas colunas e blocos da Z-order"),
     "P7_AQWA":     (p7_aqwa,     "AQWA — adaptive workload-aware"),
-    "P8_QUILTS":   (p8_quilts,   "QUILTS — query-aware + skew-tolerant"),
-    "P9_CompSort": (p9_compsort, "Compression sort — Partition Don't Sort!"),
+    "P8_CompSort": (p8_compsort, "Compression sort — Partition Don't Sort!"),
 }
 
 # ═══════════════════════════════════════════════════════════════
@@ -808,18 +891,153 @@ def calcular_skew_ratio(path):
     }
 
 # ═══════════════════════════════════════════════════════════════
+# PREPARACAO DA PASTA 'matrix' (modos e nomes antigos)
+#
+# O benchmark e as validacoes percorrem TODAS as pastas de
+# data/gold/<dataset>/matrix. Por isso essa pasta so pode conter as
+# variantes do modo em curso:
+#   - sem indexacao : uma pasta por particao      (ex.: P5_Zorder)
+#   - com indexacao : uma pasta por combinacao    (ex.: P5_Zorder_I2_Bitmap)
+#
+# Antes, mudar de modo APAGAVA as variantes do outro modo, o que obrigava
+# a reconstruir tudo (horas, no volume maior) so para voltar atras. Agora
+# as variantes do outro modo sao MOVIDAS para uma pasta ao lado e repostas
+# quando se volta a esse modo:
+#   data/gold/<dataset>/_matrix_sem_indexacao/
+#   data/gold/<dataset>/_matrix_com_indexacao/
+# ═══════════════════════════════════════════════════════════════
+
+_PASTA_GUARDADA = {True: "_matrix_sem_indexacao", False: "_matrix_com_indexacao"}
+_RE_COMBINACAO = re.compile(r"_I\d+_")   # 'P5_Zorder_I2_Bitmap' tem indice; 'P5_Zorder' nao
+
+
+def _variantes(pasta):
+    """Subpastas de variantes (ignora ficheiros e nomes comecados por '_')."""
+    if not os.path.isdir(pasta):
+        return []
+    return [d for d in os.scandir(pasta) if d.is_dir() and not d.name.startswith("_")]
+
+
+def _e_sem_indexacao(nome_pasta):
+    """True se a variante e do modo sem indexacao (nome sem '_I<n>_')."""
+    return _RE_COMBINACAO.search(nome_pasta) is None
+
+
+def _migrar_nomes_antigos(pasta):
+    """
+    Atualiza variantes gravadas antes de a QUILTS sair do estudo:
+      - 'P8_QUILTS*'   -> removidas (a tecnica ja nao e avaliada);
+      - 'P9_CompSort*' -> renomeadas para 'P8_CompSort*', com o _meta.json
+        corrigido, SEM reconstruir os dados.
+    """
+    for d in _variantes(pasta):
+        if any(d.name == t or d.name.startswith(t + "_") for t in TECNICAS_REMOVIDAS):
+            log.warning(f"    a remover variante de tecnica retirada: {d.name}")
+            shutil.rmtree(d.path, ignore_errors=True)
+            continue
+        for antigo, novo in TECNICAS_RENOMEADAS.items():
+            if d.name == antigo or d.name.startswith(antigo + "_"):
+                novo_nome = novo + d.name[len(antigo):]
+                destino = os.path.join(pasta, novo_nome)
+                if os.path.exists(destino):
+                    shutil.rmtree(d.path, ignore_errors=True)   # ja existe a atual
+                    break
+                shutil.move(d.path, destino)
+                meta_path = os.path.join(destino, "_meta.json")
+                if os.path.isfile(meta_path):
+                    with open(meta_path, encoding="utf-8") as fh:
+                        meta = json.load(fh)
+                    meta["particao_id"] = novo
+                    meta["combinacao"] = novo_nome
+                    guardar_meta(destino, meta)
+                log.info(f"    variante renomeada: {d.name} -> {novo_nome}")
+                break
+
+
+def preparar_matrix(nome):
+    """
+    Deixa data/gold/<nome>/matrix apenas com as variantes do modo em curso
+    (SEM_INDEXACAO), guardando as do outro modo e repondo as deste.
+    Devolve o caminho da pasta matrix. Nao constroi nem apaga dados validos.
+    """
+    base = os.path.join(GOLD_PATH, nome)
+    matrix_path = os.path.join(base, "matrix")
+    os.makedirs(matrix_path, exist_ok=True)
+    guardada_outro = os.path.join(base, _PASTA_GUARDADA[not SEM_INDEXACAO])
+    guardada_este = os.path.join(base, _PASTA_GUARDADA[SEM_INDEXACAO])
+
+    for pasta in (matrix_path, guardada_outro, guardada_este):
+        _migrar_nomes_antigos(pasta)
+
+    # 1) variantes do OUTRO modo saem da matrix (guardadas, nao apagadas)
+    do_outro = [d for d in _variantes(matrix_path)
+                if _e_sem_indexacao(d.name) != SEM_INDEXACAO]
+    if do_outro:
+        os.makedirs(guardada_outro, exist_ok=True)
+        for d in do_outro:
+            destino = os.path.join(guardada_outro, d.name)
+            if os.path.exists(destino):
+                shutil.rmtree(destino, ignore_errors=True)   # fica a mais recente
+            shutil.move(d.path, destino)
+        log.info(f"  {len(do_outro)} variante(s) do outro modo guardada(s) em "
+                 f"{os.path.basename(guardada_outro)}/")
+
+    # 2) variantes DESTE modo, guardadas numa mudanca anterior, sao repostas
+    repostas = 0
+    for d in _variantes(guardada_este):
+        destino = os.path.join(matrix_path, d.name)
+        if os.path.exists(destino):
+            continue                                          # a da matrix e a atual
+        shutil.move(d.path, destino)
+        repostas += 1
+    if repostas:
+        log.info(f"  {repostas} variante(s) deste modo reposta(s) de "
+                 f"{os.path.basename(guardada_este)}/")
+    return matrix_path
+
+
+def resolver_tecnicas(texto):
+    """
+    Converte o argumento --tecnicas numa lista de ids de PARTICOES.
+    Aceita o id completo ('P5_Zorder') ou so o prefixo ('P5'). O valor
+    'nenhuma' devolve lista vazia (so prepara a pasta matrix, sem construir).
+    Devolve None quando nao ha filtro (constroi todas).
+    """
+    if texto is None:
+        return None
+    if texto.strip().lower() in ("nenhuma", "none", ""):
+        return []
+    escolhidas = []
+    for t in (x.strip() for x in texto.split(",") if x.strip()):
+        achadas = [p for p in PARTICOES
+                   if p.lower() == t.lower() or p.lower().startswith(t.lower() + "_")]
+        if len(achadas) != 1:
+            raise SystemExit(f"Tecnica desconhecida ou ambigua: '{t}'. "
+                             f"Validas: {', '.join(PARTICOES)}")
+        if achadas[0] not in escolhidas:
+            escolhidas.append(achadas[0])
+    return escolhidas
+
+
+# ═══════════════════════════════════════════════════════════════
 # CONSTRUÇÃO DA MATRIZ PARA UM DATASET
 # ═══════════════════════════════════════════════════════════════
 
-def construir_matriz_dataset(nome, df):
+def construir_matriz_dataset(nome, df, tecnicas=None):
     """
     Aplica as combinacoes de tecnicas ao dataset.
-    - Modo normal: matriz P×I (9 particoes × 4 indices = 36 combinacoes).
-    - SEM_INDEXACAO=True: apenas as 9 tecnicas de particionamento,
+    - Modo normal: matriz P×I (8 particoes × 4 indices = 32 combinacoes).
+    - SEM_INDEXACAO=True: apenas as 8 tecnicas de particionamento,
       com escrita Parquet simples (sem sidecars de indice).
+
+    'tecnicas' (lista de ids de PARTICOES) restringe a construcao a essas
+    tecnicas; as variantes das restantes ficam como estao. Serve para
+    reconstruir so o que mudou (ex.: P5_Zorder e P6_Hilbert) sem repetir a
+    construcao completa. None = todas.
     """
-    matrix_path = os.path.join(GOLD_PATH, nome, "matrix")
-    os.makedirs(matrix_path, exist_ok=True)
+    matrix_path = preparar_matrix(nome)
+    particoes_usar = {p: v for p, v in PARTICOES.items()
+                      if tecnicas is None or p in tecnicas}
 
     # Em modo sem indexacao: escrita simples, sem construir indices
     if SEM_INDEXACAO:
@@ -829,10 +1047,10 @@ def construir_matriz_dataset(nome, df):
 
     # ── Limpar combinacoes OBSOLETAS ────────────────────────────
     # O benchmark percorre TODAS as pastas da matrix. Se ficarem pastas de
-    # execucoes anteriores (ex.: tecnicas de indexacao entretanto removidas),
-    # elas seriam testadas na mesma, poluindo os resultados com combinacoes
-    # que ja nao existem. Aqui removem-se as que nao correspondem a nenhuma
-    # combinacao atual.
+    # execucoes anteriores (ex.: tecnicas entretanto removidas ou renumeradas,
+    # como 'P8_QUILTS_*' e 'P9_CompSort_*'), elas seriam testadas na mesma,
+    # poluindo os resultados com combinacoes que ja nao existem. Aqui
+    # removem-se as que nao correspondem a nenhuma combinacao atual.
     esperadas = {
         (p_id if SEM_INDEXACAO else f"{p_id}_{i_id}")
         for p_id in PARTICOES
@@ -843,18 +1061,17 @@ def construir_matriz_dataset(nome, df):
         if d.is_dir() and not d.name.startswith("_") and d.name not in esperadas:
             obsoletas.append(d.path)
     if obsoletas:
-        import shutil
         log.warning(f"  A remover {len(obsoletas)} combinacao(oes) obsoleta(s) "
                     f"de execucoes anteriores:")
         for p in obsoletas:
             log.warning(f"    - {os.path.basename(p)}")
             shutil.rmtree(p, ignore_errors=True)
 
-    total = len(PARTICOES) * len(indexacoes_usar)
+    total = len(particoes_usar) * len(indexacoes_usar)
     done = 0
     resultados = []
 
-    for p_id, (p_fn, p_desc) in PARTICOES.items():
+    for p_id, (p_fn, p_desc) in particoes_usar.items():
         for i_id, (i_fn, i_desc) in indexacoes_usar.items():
             done += 1
             # Em modo sem indexacao, o nome da combinacao e so a particao
@@ -909,13 +1126,39 @@ def construir_matriz_dataset(nome, df):
                 log.error(f"     FALHOU: {e}")
                 resultados.append({"dataset": nome, "combinacao": nome_combo, "erro": str(e)})
 
-    # Sumário por dataset
-    df_res = pd.DataFrame(resultados)
+    # Sumário por dataset. Numa construcao parcial, as linhas das variantes
+    # nao reconstruidas sao mantidas (lidas dos respetivos _meta.json), para
+    # o sumario descrever sempre o conteudo completo da pasta matrix.
+    reconstruidas = {r["combinacao"] for r in resultados}
+    anteriores = []
+    for d in _variantes(matrix_path):
+        if d.name in reconstruidas or d.name not in esperadas:
+            continue
+        meta_path = os.path.join(d.path, "_meta.json")
+        if os.path.isfile(meta_path):
+            with open(meta_path, encoding="utf-8") as fh:
+                anteriores.append(json.load(fh))
+    df_res = pd.DataFrame(anteriores + resultados)
+    if "combinacao" in df_res.columns:
+        ordem = {c: i for i, c in enumerate(sorted(esperadas))}
+        df_res = df_res.sort_values(
+            "combinacao", key=lambda s: s.map(ordem).fillna(len(ordem))
+        )
     df_res.to_csv(
         os.path.join(matrix_path, "_sumario_build.csv"),
         index=False, encoding="utf-8"
     )
-    log.info(f"  [{nome}] {done} combinacoes concluidas")
+    log.info(f"  [{nome}] {done} combinacoes construidas")
+
+    # A pasta matrix tem de ficar com TODAS as variantes do modo em curso,
+    # senao o benchmark mede um conjunto incompleto de tecnicas.
+    presentes = {d.name for d in _variantes(matrix_path)}
+    em_falta = sorted(esperadas - presentes)
+    if em_falta:
+        log.warning(f"  [{nome}] ATENCAO: faltam {len(em_falta)} variante(s) deste "
+                    f"modo na pasta matrix: {', '.join(em_falta)}")
+        log.warning("           Corre a construcao sem --tecnicas (ou com as tecnicas "
+                    "em falta) antes do benchmark.")
     return resultados
 
 # ═══════════════════════════════════════════════════════════════
@@ -927,7 +1170,15 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--dataset", default=None,
                         help="Nome do dataset a processar (all | normal | bt_g1 | ...)")
+    parser.add_argument("--tecnicas", default=None,
+                        help="Construir so estas tecnicas de particionamento, separadas "
+                             "por virgula (ex.: P5_Zorder,P6_Hilbert ou P5,P6). As "
+                             "restantes variantes ficam como estao. 'nenhuma' = so "
+                             "prepara a pasta matrix para o modo em curso, sem construir.")
     args = parser.parse_args()
+    # --tecnicas tem prioridade; sem ele, usa a variavel de ambiente
+    # DL_TECNICAS (o menu passa o ambiente aos scripts que lanca).
+    tecnicas = resolver_tecnicas(args.tecnicas or os.environ.get("DL_TECNICAS") or None)
 
     if args.dataset == "all":
         datasets_a_processar = list(DATASETS)
@@ -936,9 +1187,17 @@ if __name__ == "__main__":
     else:
         datasets_a_processar = cfg_datasets()
 
+    n_idx = 1 if SEM_INDEXACAO else len(INDEXACOES)
+    n_part = len(PARTICOES) if tecnicas is None else len(tecnicas)
     print("=" * 60)
     print(f"  Construir matrizes P×I — {len(datasets_a_processar)} dataset(s)")
-    print(f"  {len(PARTICOES)} particoes × {len(INDEXACOES)} indexacoes = 45 combos cada")
+    if tecnicas is not None:
+        print(f"  Construcao PARCIAL: {', '.join(tecnicas) if tecnicas else 'nenhuma tecnica'}")
+    if SEM_INDEXACAO:
+        print(f"  {n_part} particoes, sem indexacao")
+    else:
+        print(f"  {n_part} particoes × {n_idx} indexacoes = "
+              f"{n_part * n_idx} combos cada")
     print("=" * 60)
 
     t_total = time.perf_counter()
@@ -947,8 +1206,15 @@ if __name__ == "__main__":
         log.info(f"\n{'='*50}")
         log.info(f"[{nome.upper()}]")
         log.info(f"{'='*50}")
+        if tecnicas == []:
+            # so arrumar a pasta matrix para o modo em curso (troca de modo
+            # e nomes antigos); nao le a Silver nem constroi nada
+            mp = preparar_matrix(nome)
+            log.info(f"  [{nome}] pasta matrix preparada: "
+                     f"{len(_variantes(mp))} variante(s) do modo em curso")
+            continue
         df = ler_dataset(nome)
-        construir_matriz_dataset(nome, df)
+        construir_matriz_dataset(nome, df, tecnicas=tecnicas)
 
     t_total = time.perf_counter() - t_total
     print(f"\n  [DONE] {len(datasets_a_processar)} datasets processados em {t_total/60:.1f} min")

@@ -43,7 +43,7 @@ SPARK_VERSION = "3.5.1"
 # Opcoes: "all" (todos) ou lista de nomes especificos.
 # Datasets validos: normal, bt_g1, bt_g2, bt_g3, bt_g4
 DATASETS_DISPONIVEIS = ["normal", "bt_g1", "bt_g2", "bt_g3", "bt_g4"]
-DATASETS_ATIVOS = "normal"          # "all"  ou  ex: ["normal", "bt_g1"]
+DATASETS_ATIVOS = ["normal"]  # "all"  ou  ex: ["normal", "bt_g1"]
 
 # ── Motor de execucao do benchmark ───────────────────────────
 # "cpu" = DuckDB (multi-core CPU)

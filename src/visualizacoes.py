@@ -9,8 +9,13 @@ Metricas (so as aplicaveis ao caso single-node / OLAP):
   M3  Data Skipping (%)         — metrica propria de data lakes
   M4  Custo de construcao       — tempo de build (s) e espaco (MB)
 
-Modo sem indexacao: compara apenas as 9 tecnicas de PARTICIONAMENTO.
-Le o CSV bruto_completo mais recente de resultados/completo/.
+Modo sem indexacao: compara apenas as 8 tecnicas de PARTICIONAMENTO.
+Le o CSV bruto mais recente de cada dataset em resultados/completo/.
+
+Todos os CSV (resultados e validacoes) sao lidos atraves de
+tecnicas.normalizar_tecnicas(), que retira a QUILTS e renumera a CompSort
+(P9 -> P8). Os resultados gravados antes dessa alteracao podem, assim, ser
+reutilizados para regenerar os graficos sem repetir o benchmark.
 """
 import os
 import glob
@@ -24,6 +29,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 from config import BASE_DIR
+from tecnicas import normalizar_tecnicas
 
 RESULTADOS_PATH = os.path.join(BASE_DIR, "resultados", "completo")
 VIS_PATH        = os.path.join(BASE_DIR, "resultados", "visualizacoes")
@@ -45,7 +51,7 @@ log = logging.getLogger("visualizacoes")
 CORES = {
     "P1_Range": "#FF991C", "P2_Quantis": "#cb7700", "P3_Gini": "#985800",
     "P4_SOP": "#00c8d2", "P5_Zorder": "#009ea6", "P6_Hilbert": "#00767c",
-    "P7_AQWA": "#bbbaff", "P8_QUILTS": "#8f8eff", "P9_CompSort": "#625eff",
+    "P7_AQWA": "#bbbaff", "P8_CompSort": "#625eff",
 }
 def cor(p): return CORES.get(p, "#6b6664")
 def lbl(p): return p.replace("_", "-")
@@ -55,10 +61,10 @@ def lbl(p): return p.replace("_", "-")
 # agrupadas (uma barra por indice, dentro do grupo de cada particao).
 CORES_IDX = {
     "SemIndex":    "#dbd8d7",
-    "I1_ZoneMaps": "#ffcfb4", 
+    "I1_ZoneMaps": "#ffcfb4",
     "I2_Bitmap":   "#1CF3FF",
     "I3_Bloom":    "#e7e6ff",
-    "I4_ColSketch":"#1e0d00", 
+    "I4_ColSketch":"#1e0d00",
 }
 ORDEM_IDX = ["SemIndex", "I1_ZoneMaps", "I2_Bitmap", "I3_Bloom", "I4_ColSketch"]
 
@@ -112,6 +118,8 @@ def carregar_dados(datasets=None):
 
     Antes carregava apenas o ultimo CSV (fs[-1]), o que escondia os outros
     volumes; agora deduplica por dataset, ficando com o mais recente de cada.
+
+    O conjunto de tecnicas e normalizado na leitura (ver tecnicas.py).
     """
     fs = sorted(glob.glob(os.path.join(RESULTADOS_PATH, "bruto_*.csv")))
     fs = [f for f in fs if "bruto_completo_" not in os.path.basename(f)] or fs
@@ -136,15 +144,18 @@ def carregar_dados(datasets=None):
     partes = []
     for chave, f in mais_recente.items():
         d = pd.read_csv(f)
+        n_orig = len(d)
+        d = normalizar_tecnicas(d)
         if "dataset" not in d.columns:
             d["dataset"] = chave   # garante a coluna mesmo em CSVs antigos
         partes.append(d)
-        log.info(f"Carregado: {os.path.basename(f)} ({len(d):,} linhas)")
+        extra = f", {n_orig - len(d):,} de tecnicas retiradas" if len(d) != n_orig else ""
+        log.info(f"Carregado: {os.path.basename(f)} ({len(d):,} linhas{extra})")
     df = pd.concat(partes, ignore_index=True)
     return df
 
 def ordenar_particoes(parts):
-    """Ordena P1..P9 pela ordem numerica."""
+    """Ordena P1..P8 pela ordem numerica."""
     return sorted(parts, key=lambda p: int("".join(c for c in p.split("_")[0] if c.isdigit()) or 0))
 
 # ═══════════════════════════════════════════════════════════════
@@ -294,8 +305,8 @@ def m3_skipping(df, nome, ts):
 
 def m3b_skipping_heatmap(df, nome, ts):
     """Heatmap do data skipping medio por tecnica × genero de query.
-    Mostra apenas generos SKIPPABLE; os full-scan (agregacao, having,
-    ordenacao, janela) sao omitidos por terem skipping nulo por definicao."""
+    Mostra apenas as queries SKIPPABLE; as full-scan sao omitidas por terem
+    skipping nulo por definicao."""
     if "genero" not in df.columns:
         return
     GENEROS_FULL_SCAN = {"agregacao", "having", "ordenacao", "janela"}
@@ -341,7 +352,7 @@ def m3b_skipping_heatmap(df, nome, ts):
 # ═══════════════════════════════════════════════════════════════
 
 def m3c_skipping_multiplos(df, nome, ts):
-    """Um mini-grafico de barras por genero, mostrando o skipping das 9 tecnicas."""
+    """Um mini-grafico de barras por genero, mostrando o skipping das 8 tecnicas."""
     if "genero" not in df.columns:
         return
     base = df[df.get("tipo_acesso", "skippable") == "skippable"] if "tipo_acesso" in df else df
@@ -425,11 +436,72 @@ def m1b_latencia_heatmap(df, nome, ts):
     log.info(f"  {os.path.basename(p)}")
 
 # ═══════════════════════════════════════════════════════════════
+# M1b (fase 3) — LATENCIA POR GENERO, um heatmap por tecnica de indexacao
+# ═══════════════════════════════════════════════════════════════
+
+def m1b_latencia_heatmap_idx(df, nome, ts):
+    """
+    Versao do M1b para a matriz P×I: um heatmap tecnica × genero por cada
+    tecnica de indexacao (um ficheiro por indice).
+
+    Os graficos partilham a ESCALA DE COR e a ORDEM DOS GENEROS, calculadas
+    sobre o conjunto de todos os indices, para poderem ser comparados lado a
+    lado: a mesma cor corresponde a mesma latencia em qualquer um deles.
+    """
+    if "genero" not in df.columns or "indexacao_id" not in df.columns:
+        return
+    idxs = indices_presentes(df)
+    if not idxs:
+        return
+    parts = ordenar_particoes(df["particao_id"].unique())
+    # ordem dos generos e escala comuns a todos os indices
+    generos = list(df.groupby("genero")["lat_media_ms"].mean().sort_values().index)
+    pivs = {}
+    for i_id in idxs:
+        sub = df[df["indexacao_id"] == i_id]
+        piv = sub.groupby(["particao_id", "genero"])["lat_media_ms"].mean().unstack("genero")
+        pivs[i_id] = piv.reindex(index=parts, columns=generos)
+    todos = np.concatenate([p.values.astype(float).ravel() for p in pivs.values()])
+    if np.isnan(todos).all():
+        return
+    vmax = np.nanpercentile(todos, 95)
+
+    for i_id in idxs:
+        piv = pivs[i_id]
+        fig, ax = plt.subplots(figsize=(12, 6))
+        # latencia: menor e melhor — laranja (mau) para valores altos, ciano (bom) para baixos
+        im = ax.imshow(piv.values.astype(float), cmap=CMAP_BOM_R, aspect="auto",
+                       vmin=0, vmax=vmax)
+        ax.set_xticks(range(len(piv.columns)))
+        ax.set_xticklabels(piv.columns, rotation=35, ha="right", fontsize=9)
+        ax.set_yticks(range(len(piv.index)))
+        ax.set_yticklabels([lbl(p) for p in piv.index], fontsize=9)
+        for i in range(len(piv.index)):
+            for j in range(len(piv.columns)):
+                v = piv.values[i, j]
+                if not pd.isna(v):
+                    # extremos do divergente sao escuros; centro e claro
+                    rel = v / vmax if vmax else 0.5
+                    escuro = rel > 0.75 or rel < 0.25
+                    ax.text(j, i, f"{v:.0f}", ha="center", va="center", fontsize=8,
+                            color="white" if escuro else "black", fontweight="bold")
+        plt.colorbar(im, label="Latencia media (ms)")
+        ax.set_title(f"M1b · Latencia por tecnica × genero de query  ·  {lbl_idx(i_id)}\n"
+                     f"[{DATASET_LABELS.get(nome, nome)}]"
+                     "  ·  mais escuro = mais lento  ·  escala comum aos indices",
+                     fontsize=12, fontweight="bold")
+        ax.set_xlabel("Genero de query"); ax.set_ylabel("Tecnica de particionamento")
+        fig.tight_layout()
+        p = os.path.join(VIS_PATH, f"M1b_latencia_genero_{i_id}_{nome}_{ts}.png")
+        fig.savefig(p, dpi=140, bbox_inches="tight"); plt.close()
+        log.info(f"  {os.path.basename(p)}")
+
+# ═══════════════════════════════════════════════════════════════
 # M1c — LATENCIA POR GENERO (pequenos multiplos: um grafico por genero)
 # ═══════════════════════════════════════════════════════════════
 
 def m1c_latencia_multiplos(df, nome, ts):
-    """Um mini-grafico de barras por genero, mostrando as 9 tecnicas."""
+    """Um mini-grafico de barras por genero, mostrando as 8 tecnicas."""
     if "genero" not in df.columns:
         return
     generos = sorted(df["genero"].unique())
@@ -574,7 +646,7 @@ def _carregar_validacao(nome):
         fs = sorted(glob.glob(os.path.join(cand, "validacao_skipping_TODOS_*.csv")))
     if not fs:
         return None
-    df = pd.read_csv(fs[-1])
+    df = normalizar_tecnicas(pd.read_csv(fs[-1]))
     if "dataset" in df.columns:
         df = df[df["dataset"] == nome]
     return df.dropna(subset=["skip_real_pct"]) if not df.empty else None
@@ -610,7 +682,7 @@ def validacao_skipping(nome, ts):
                      alpha=0.25, zorder=0, label="margem ±5 pp")
 
     if "particao_id" in val.columns:
-        for p in sorted(val["particao_id"].unique()):
+        for p in ordenar_particoes(val["particao_id"].unique()):
             sub = val[val["particao_id"] == p]
             axL.scatter(sub["skip_simulado_pct"], sub["skip_real_pct"],
                         s=55, color=cor(p), edgecolor="white", linewidth=0.6,
@@ -720,7 +792,7 @@ def _plot_ranking(res, nome, ts, *, fname, titulo, xlabel, anotacao_fn, nota):
                     va="center", ha="left", fontsize=9, color=COR_TXT, zorder=5)
 
     ax.set_yticks(y)
-    ax.set_yticklabels([f"{i+1}\u00ba" for i in range(len(parts))], fontsize=10)
+    ax.set_yticklabels([f"{i+1}º" for i in range(len(parts))], fontsize=10)
     ax.set_xlim(0, 1.16)
     ax.set_xlabel(xlabel, fontsize=11)
     ax.set_title(titulo, fontsize=13, fontweight="bold", pad=10)
@@ -1164,7 +1236,7 @@ def _carregar_validacao_indices(nome):
     fs = sorted(glob.glob(padrao))
     if not fs:
         return None
-    return pd.read_csv(fs[-1])
+    return normalizar_tecnicas(pd.read_csv(fs[-1]))
 
 
 def validacao_indices(nome, ts):
@@ -1300,7 +1372,7 @@ if __name__ == "__main__":
     df = carregar_dados(datasets=pedidos)
 
     datasets = [args.dataset] if args.dataset else sorted(df["dataset"].unique())
-    
+
     for nome in datasets:
         df_d = df[df["dataset"] == nome]
         if df_d.empty:
@@ -1314,6 +1386,7 @@ if __name__ == "__main__":
         if com_idx:
             # ── Fase 3: barras agrupadas por indice + tabelas P×I ──
             m1_latencia_idx(df_d, nome, ts)
+            m1b_latencia_heatmap_idx(df_d, nome, ts)
             m2_skew_idx(df_d, nome, ts)
             m3_skipping_idx(df_d, nome, ts)
             m3d_contributo_indice(df_d, nome, ts)

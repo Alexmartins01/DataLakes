@@ -2,10 +2,13 @@
 queries.py
 Catalogo de queries de benchmark para o lago de dados de e-commerce.
 
-40 queries base organizadas por genero + queries especificas por bottleneck.
+62 queries base organizadas em 11 generos (43 skippable + 19 full-scan)
++ queries especificas por bottleneck (QUERIES_EXTRAS), que so sao
+acrescentadas aos datasets bt_g1..bt_g4 — o dataset 'normal' corre as 62.
 Cada query tem:
   id            — identificador tematico (AGG-01, LKP-02, ...)
-  genero        — agregacao | lookup | range | multidim | temporal | texto
+  genero        — agregacao | lookup | range | multidim | temporal | texto |
+                  having | ordenacao | janela | reviews | streaming
   nome          — descricao legivel
   sql           — SQL com {t} como placeholder da tabela
   filtro_cols   — colunas usadas em filtros (para analise de pruning)
@@ -19,6 +22,11 @@ Generos:
   MDIM multidimensional — 2+ filtros simultaneos
   TMP  temporal         — filtros e agregacoes temporais
   TXT  texto/fonte      — queries especificas de streaming/reviews
+  HAV  having           — agregacao com filtro pos-agregacao
+  ORD  ordenacao        — top-N sobre toda a tabela
+  WIN  janela           — funcoes de janela (rankings, acumulados)
+  REV  reviews          — pesquisa em campos nao estruturados
+  STR  streaming        — campos especificos do stream
 """
 
 # ═══════════════════════════════════════════════════════════════
@@ -341,7 +349,7 @@ QUERIES_STREAMING = [
 ]
 
 # ═══════════════════════════════════════════════════════════════
-# CATALOGO COMPLETO (69 queries)
+# CATALOGO COMPLETO (62 queries)
 # ═══════════════════════════════════════════════════════════════
 QUERIES_BASE = (
     QUERIES_AGREGACAO +   # 8

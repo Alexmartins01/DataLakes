@@ -1,7 +1,9 @@
 """
 12_benchmark_completo.py
-Benchmark completo sobre todos os 5 datasets.
-Para cada dataset corre 8 queries × 10 runs × 45 combinacoes.
+Benchmark sobre os datasets configurados.
+Para cada dataset corre o catalogo de queries × N_RUNS execucoes sobre
+cada variante presente na pasta matrix (8 tecnicas de particionamento,
+ou 8 × 4 = 32 combinacoes particao × indice).
 
 Produz por dataset:
   - CSV bruto
@@ -11,8 +13,28 @@ Produz por dataset:
 Produz no final:
   - Tabela comparativa entre datasets (melhor combinacao por dataset)
   - Grafico comparativo de latencias por tecnica entre datasets
+
+Tecnicas retiradas e renumeradas:
+  A QUILTS foi retirada do estudo e NUNCA e medida: pastas 'P8_QUILTS*'
+  que ainda existam na matrix sao ignoradas. Pastas com a numeracao antiga
+  ('P9_CompSort*') sao medidas e gravadas com o nome atual ('P8_CompSort*').
+
+Medir so algumas tecnicas:
+    python benchmark_completo.py --dataset normal_25x --tecnicas P5,P6
+  (ou a variavel de ambiente DL_TECNICAS=P5,P6, que o menu passa aos
+  scripts). Mede apenas essas tecnicas e JUNTA o resultado ao CSV bruto
+  mais recente do mesmo dataset e do mesmo modo (com/sem indexacao),
+  substituindo as linhas dessas tecnicas. O CSV gravado fica completo, e a
+  coluna 'medido_em' indica de que execucao vem cada linha.
+
+  ATENCAO: latencias medidas em execucoes diferentes nao sao rigorosamente
+  comparaveis (o estado da maquina varia entre execucoes). Para comparar
+  latencias entre tecnicas, o mais seguro e reconstruir so as tecnicas
+  alteradas (construir_matrices.py --tecnicas ...) e depois medir TODAS
+  numa unica execucao (este script sem --tecnicas).
 """
 import os
+import re
 import sys
 import glob
 import json
@@ -35,6 +57,8 @@ from config import (BASE_DIR, LOG_DIR, datasets_a_processar, motor_efetivo,
                     SO_PARTICIONAMENTO, INDEXACAO_BASELINE, SEM_INDEXACAO)
 from queries import queries_para_dataset, QUERIES_BASE, QUERIES_EXTRAS
 from motor import criar_motor
+from tecnicas import (ORDEM_TECNICAS, normalizar_tecnicas, tecnica_retirada,
+                      nome_atual, resolver_tecnicas)
 
 # ── Caminhos ─────────────────────────────────────────────────
 GOLD_PATH       = os.path.join(BASE_DIR, "data", "gold")
@@ -599,30 +623,71 @@ def executar_query(pasta, query, meta, n_runs=N_RUNS, motores=None):
 # BENCHMARK POR DATASET
 # ═══════════════════════════════════════════════════════════════
 
-def benchmark_dataset(nome, motores):
-    matrix_path = os.path.join(GOLD_PATH, nome, "matrix")
-    queries     = queries_para_dataset(nome)
+def listar_combinacoes(nome, tecnicas=None):
+    """
+    Variantes a medir na pasta matrix de um dataset, como tuplos
+    (nome_da_combinacao, pasta, meta), ja com a numeracao atual.
 
-    combinacoes = []
+    - Pastas de tecnicas RETIRADAS (QUILTS) sao sempre ignoradas.
+    - Pastas com a numeracao antiga (P9_CompSort*) entram com o nome atual.
+    - 'tecnicas' (lista de ids) restringe a medicao a essas tecnicas.
+    """
+    matrix_path = os.path.join(GOLD_PATH, nome, "matrix")
+    combinacoes, ignoradas, antigas = [], [], []
+    if not os.path.isdir(matrix_path):
+        return combinacoes
     for d in os.scandir(matrix_path):
-        if d.is_dir() and not d.name.startswith("_"):
-            meta = carregar_meta(d.path)
-            if meta:
-                # Modo so-particionamento: manter apenas a indexacao baseline
-                # (nao se aplica quando SEM_INDEXACAO, pois ja nao ha matriz P×I)
-                if (SO_PARTICIONAMENTO and not SEM_INDEXACAO
-                        and meta.get("indexacao_id") != INDEXACAO_BASELINE):
-                    continue
-                combinacoes.append((d.name, d.path, meta))
+        if not d.is_dir() or d.name.startswith("_"):
+            continue
+        if tecnica_retirada(d.name):
+            ignoradas.append(d.name)
+            continue
+        meta = carregar_meta(d.path)
+        if not meta:
+            continue
+        # Modo so-particionamento: manter apenas a indexacao baseline
+        # (nao se aplica quando SEM_INDEXACAO, pois ja nao ha matriz P×I)
+        if (SO_PARTICIONAMENTO and not SEM_INDEXACAO
+                and meta.get("indexacao_id") != INDEXACAO_BASELINE):
+            continue
+        if tecnica_retirada(meta.get("particao_id", "")):
+            ignoradas.append(d.name)
+            continue
+        combo_nome = nome_atual(d.name)
+        if combo_nome != d.name:
+            antigas.append(d.name)
+        meta = {**meta,
+                "particao_id": nome_atual(meta.get("particao_id", "")),
+                "combinacao":  combo_nome}
+        if tecnicas is not None and meta["particao_id"] not in tecnicas:
+            continue
+        combinacoes.append((combo_nome, d.path, meta))
+
+    if ignoradas:
+        log.warning(f"  [{nome}] {len(ignoradas)} pasta(s) de tecnicas retiradas ignorada(s): "
+                    f"{', '.join(sorted(ignoradas))}")
+    if antigas:
+        log.warning(f"  [{nome}] {len(antigas)} pasta(s) com a numeracao antiga, medidas com o "
+                    f"nome atual. Corre 'construir_matrices.py --tecnicas nenhuma' para as renomear.")
+    return sorted(combinacoes)
+
+
+def benchmark_dataset(nome, motores, tecnicas=None):
+    queries     = queries_para_dataset(nome)
+    combinacoes = listar_combinacoes(nome, tecnicas)
 
     if not combinacoes:
-        log.error(f"  [{nome}] Sem combinacoes. Corre primeiro 11_construir_matrices.py")
+        if tecnicas is not None:
+            log.error(f"  [{nome}] Sem variantes das tecnicas pedidas "
+                      f"({', '.join(tecnicas)}). Corre primeiro construir_matrices.py")
+        else:
+            log.error(f"  [{nome}] Sem combinacoes. Corre primeiro construir_matrices.py")
         return pd.DataFrame()
 
     log.info(f"  [{nome}] {len(combinacoes)} combos × {len(queries)} queries × {N_RUNS} runs")
 
     resultados = []
-    for combo_nome, pasta, meta in sorted(combinacoes):
+    for combo_nome, pasta, meta in combinacoes:
         for q in queries:
             metricas = executar_query(pasta, q, meta, motores=motores)
             if not metricas:
@@ -666,6 +731,59 @@ def benchmark_dataset(nome, motores):
                      f"idx {metricas.get('pct_skip_indice', 0):.0f}%)")
 
     return pd.DataFrame(resultados)
+
+
+# ═══════════════════════════════════════════════════════════════
+# MEDICAO PARCIAL — juntar com os resultados anteriores
+# ═══════════════════════════════════════════════════════════════
+
+def _brutos_anteriores(nome):
+    """CSV brutos ja gravados para ESTE dataset, do mais recente para o mais antigo."""
+    padrao = re.compile(rf"^bruto_{re.escape(nome)}_(\d{{8}}_\d{{6}})\.csv$")
+    achados = []
+    for f in glob.glob(os.path.join(RESULTADOS_PATH, f"bruto_{nome}_*.csv")):
+        m = padrao.match(os.path.basename(f))
+        if m:
+            achados.append((m.group(1), f))
+    return sorted(achados, reverse=True)
+
+
+def juntar_com_anteriores(df_novo, nome, tecnicas):
+    """
+    Junta uma medicao parcial (so as 'tecnicas') ao CSV bruto mais recente do
+    mesmo dataset E do mesmo modo (o mesmo conjunto de indices: 'SemIndex' ou
+    I1..I4), substituindo as linhas dessas tecnicas pelas novas.
+
+    Devolve (df_completo, caminho_do_csv_usado) ou (None, None) se nao houver
+    resultados anteriores compativeis.
+    """
+    modo_novo = set(df_novo["indexacao_id"].dropna().unique())
+    for ts_ant, caminho in _brutos_anteriores(nome):
+        try:
+            ant = normalizar_tecnicas(pd.read_csv(caminho))
+        except Exception as e:
+            log.warning(f"    {os.path.basename(caminho)} ilegivel ({e}) — ignorado")
+            continue
+        if ("indexacao_id" not in ant.columns or "particao_id" not in ant.columns
+                or set(ant["indexacao_id"].dropna().unique()) != modo_novo):
+            continue
+        if "medido_em" not in ant.columns:
+            ant["medido_em"] = ts_ant
+        else:
+            ant["medido_em"] = ant["medido_em"].fillna(ts_ant)
+        mantidas = ant[~ant["particao_id"].isin(tecnicas)]
+        junto = pd.concat([mantidas, df_novo], ignore_index=True)
+        junto = junto.sort_values("combinacao", kind="stable").reset_index(drop=True)
+
+        q_ant, q_novo = set(mantidas["query_id"]), set(df_novo["query_id"])
+        if mantidas.empty:
+            log.warning("    o CSV anterior nao tinha outras tecnicas — fica so com as medidas agora")
+        elif q_ant != q_novo:
+            log.warning(f"    o catalogo de queries mudou desde a medicao anterior "
+                        f"({len(q_ant)} vs {len(q_novo)} queries): as tecnicas nao foram "
+                        f"todas medidas com as mesmas queries")
+        return junto, caminho
+    return None, None
 
 # ═══════════════════════════════════════════════════════════════
 # GRÁFICOS
@@ -778,7 +896,7 @@ def tabela_comparativa(todos_df, ts):
         pesadas) + coluna separada para as pesadas
     """
     linhas = []
-    for nome in DATASETS:
+    for nome in list(dict.fromkeys(todos_df["dataset"])):
         df_d = todos_df[todos_df["dataset"] == nome]
         if df_d.empty:
             continue
@@ -834,7 +952,14 @@ if __name__ == "__main__":
                         help="Sobrepoe a config: all | normal | bt_g1 | ...")
     parser.add_argument("--motor", default=None,
                         help="Sobrepoe a config: cpu | gpu | auto")
+    parser.add_argument("--tecnicas", default=None,
+                        help="Medir so estas tecnicas de particionamento, separadas por "
+                             "virgula (ex.: P5_Zorder,P6_Hilbert ou P5,P6). O resultado e "
+                             "junto ao CSV bruto mais recente do mesmo dataset e modo.")
     args = parser.parse_args()
+
+    # --tecnicas tem prioridade; sem ele, usa a variavel de ambiente DL_TECNICAS
+    tecnicas = resolver_tecnicas(args.tecnicas or os.environ.get("DL_TECNICAS") or None)
 
     # Datasets: argumento da linha de comando tem prioridade sobre a config
     if args.dataset == "all":
@@ -867,6 +992,8 @@ if __name__ == "__main__":
     print(f"  Benchmark completo — {len(lista_datasets)} dataset(s)")
     print(f"  Motor(es): {motores_desc}")
     print(f"  {N_RUNS} runs por query por combinacao")
+    if tecnicas is not None:
+        print(f"  Medicao PARCIAL: {', '.join(tecnicas)}")
     print("=" * 60)
 
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -877,9 +1004,30 @@ if __name__ == "__main__":
         log.info(f"  DATASET: {nome.upper()}")
         log.info(f"{'='*50}")
 
-        df = benchmark_dataset(nome, motores)
+        df = benchmark_dataset(nome, motores, tecnicas)
         if df.empty:
             continue
+        df["medido_em"] = ts
+
+        # Medicao parcial: juntar aos resultados anteriores do mesmo modo,
+        # para o CSV gravado ficar com todas as tecnicas.
+        if tecnicas is not None:
+            junto, origem = juntar_com_anteriores(df, nome, tecnicas)
+            if junto is None:
+                path_parcial = os.path.join(RESULTADOS_PATH, f"parcial_{nome}_{ts}.csv")
+                df.to_csv(path_parcial, index=False, encoding="utf-8")
+                log.warning(f"  [{nome}] Sem CSV anterior do mesmo modo para juntar. "
+                            f"Resultado parcial gravado em {path_parcial}")
+                log.warning("           (nao e usado pelo scoring nem pelas visualizacoes; "
+                            "corre o benchmark sem --tecnicas para obter um CSV completo)")
+                continue
+            log.info(f"  [{nome}] {len(df)} linhas novas juntas a "
+                     f"{os.path.basename(origem)} -> {len(junto)} linhas")
+            df = junto
+
+        em_falta = [t for t in ORDEM_TECNICAS if t not in set(df["particao_id"])]
+        if em_falta:
+            log.warning(f"  [{nome}] ATENCAO: o CSV fica sem {', '.join(em_falta)}")
 
         todos_dfs.append(df)
 
