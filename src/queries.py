@@ -2,13 +2,10 @@
 queries.py
 Catalogo de queries de benchmark para o lago de dados de e-commerce.
 
-62 queries base organizadas em 11 generos (43 skippable + 19 full-scan)
-+ queries especificas por bottleneck (QUERIES_EXTRAS), que so sao
-acrescentadas aos datasets bt_g1..bt_g4 — o dataset 'normal' corre as 62.
+40 queries base organizadas por genero + queries especificas por bottleneck.
 Cada query tem:
   id            — identificador tematico (AGG-01, LKP-02, ...)
-  genero        — agregacao | lookup | range | multidim | temporal | texto |
-                  having | ordenacao | janela | reviews | streaming
+  genero        — agregacao | lookup | range | multidim | temporal | texto
   nome          — descricao legivel
   sql           — SQL com {t} como placeholder da tabela
   filtro_cols   — colunas usadas em filtros (para analise de pruning)
@@ -22,11 +19,6 @@ Generos:
   MDIM multidimensional — 2+ filtros simultaneos
   TMP  temporal         — filtros e agregacoes temporais
   TXT  texto/fonte      — queries especificas de streaming/reviews
-  HAV  having           — agregacao com filtro pos-agregacao
-  ORD  ordenacao        — top-N sobre toda a tabela
-  WIN  janela           — funcoes de janela (rankings, acumulados)
-  REV  reviews          — pesquisa em campos nao estruturados
-  STR  streaming        — campos especificos do stream
 """
 
 # ═══════════════════════════════════════════════════════════════
@@ -95,6 +87,15 @@ QUERIES_LOOKUP = [
      "nome": "Cliente numa regiao especifica",
      "sql": "SELECT * FROM {t} WHERE cliente_id='CLI00099999' AND regiao='Porto'",
      "filtro_cols": ["cliente_id", "regiao"], "sop_features": ["regiao_Porto"]},
+    {"id": "LKP-07", "genero": "lookup", "fonte_alvo": "transacoes",
+     "nome": "Cliente E produto especificos (caso do indice composto)",
+     # Filtra pelos DOIS IDs de alta cardinalidade em conjunto. E a query
+     # que exercita o ART index composto (cliente_id, produto_id): o DuckDB
+     # pode usar o indice para resolver o par exacto em vez de varrer a
+     # tabela. Sem uma query como esta, o indice composto nao tem caso de uso
+     # e so acrescenta custo de construcao — por isso ela existe.
+     "sql": "SELECT * FROM {t} WHERE cliente_id='CLI00012345' AND produto_id='PRD0001234'",
+     "filtro_cols": ["cliente_id", "produto_id"], "sop_features": []},
 ]
 
 # ═══════════════════════════════════════════════════════════════
@@ -349,11 +350,11 @@ QUERIES_STREAMING = [
 ]
 
 # ═══════════════════════════════════════════════════════════════
-# CATALOGO COMPLETO (62 queries)
+# CATALOGO COMPLETO
 # ═══════════════════════════════════════════════════════════════
 QUERIES_BASE = (
     QUERIES_AGREGACAO +   # 8
-    QUERIES_LOOKUP +      # 6
+    QUERIES_LOOKUP +      # 7
     QUERIES_RANGE +       # 6
     QUERIES_MULTIDIM +    # 8
     QUERIES_TEMPORAL +    # 6
@@ -363,7 +364,7 @@ QUERIES_BASE = (
     QUERIES_JANELA +      # 3
     QUERIES_REVIEWS +     # 8
     QUERIES_STREAMING     # 4
-)  # Total: 62
+)  # Total: 63
 
 # ═══════════════════════════════════════════════════════════════
 # QUERIES ESPECIFICAS POR BOTTLENECK
