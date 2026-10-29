@@ -139,30 +139,39 @@ def _ordenar(M, df):
     return M.reindex(ordem)
 
 
-def matriz_desempenho(df):
+def matriz_desempenho(df, pruning="filtro"):
     """
     Desempenho por combinacao. Criterios:
-      lat_query_ms : latencia da query (indice)  — menor e melhor
-      pct_pruning  : pruning da particao          — maior e melhor
-    Calculado so sobre queries de LOOKUP (onde o indice atua) para o pruning
-    nao diluir; para o pruning usa-se o valor das queries com filtro de
-    particao. Como as duas metricas vivem em sub-conjuntos diferentes de
-    queries, agregam-se separadamente e juntam-se pela chave.
+      lat_query_ms : latencia media das queries SKIPPABLE (indice) — menor e melhor
+      pct_pruning  : pruning da particao                            — maior e melhor
+
+    `pruning` escolhe como medir o pruning:
+      "filtro"    — media SO sobre as queries que filtram por coluna de
+                    particao (usa_coluna_particao=True). Mede a EFICACIA do
+                    pruning quando a particao pode atuar (valores altos).
+      "skippable" — media sobre TODAS as queries skippable. Queries que filtram
+                    por colunas que a particao nao usa entram com pruning 0.
+                    Mede a COBERTURA do pruning no workload (valores baixos).
     """
     chaves = _chaves(df)
-    lk = df[df["genero"] == "lookup"]
-    lat = lk.groupby(chaves)["lat_query_ms"].mean()
-    pp = df[df["usa_coluna_particao"] == True].groupby(chaves)["pct_pruning"].mean()  # noqa: E712
+    sk = df[df.get("tipo_acesso", "skippable") == "skippable"] if "tipo_acesso" in df else df
+    lat = sk.groupby(chaves)["lat_query_ms"].mean()
+    if pruning == "skippable":
+        base_p = sk.drop_duplicates(list(chaves) + ["query_id"])
+    else:  # "filtro"
+        base_p = df[df["usa_coluna_particao"] == True].drop_duplicates(list(chaves) + ["query_id"])  # noqa: E712
+    pp = base_p.groupby(chaves)["pct_pruning"].mean()
     M = pd.DataFrame({"lat_query_ms": lat, "pct_pruning": pp})
-    # pruning pode faltar para combinacoes sem queries de particao: preenche 0
     M["pct_pruning"] = M["pct_pruning"].fillna(0.0)
     M = M.dropna(subset=["lat_query_ms"])
     return _ordenar(M, df)
 
 BENEFICIO_DESEMPENHO = {"lat_query_ms": False, "pct_pruning": True}
 
-def score_dataset(df):
-    return entropy_topsis(matriz_desempenho(df), BENEFICIO_DESEMPENHO)
+def score_dataset(df, pruning="filtro"):
+    """Score TOPSIS de desempenho. `pruning`: 'filtro' (eficacia) ou
+    'skippable' (cobertura) — ver matriz_desempenho."""
+    return entropy_topsis(matriz_desempenho(df, pruning=pruning), BENEFICIO_DESEMPENHO)
 
 
 def matriz_custo(df):

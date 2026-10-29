@@ -383,11 +383,17 @@ def i6_latencia_genero_por_indice(df, nome, ts):
 # ═══════════════════════════════════════════════════════════════
 
 def p1_pruning(df, nome, ts):
-    """% de ficheiros podados por particao (so queries com filtro de
-    particao). Maior = a particao alinha-se melhor com o workload."""
-    base = df[df["usa_coluna_particao"] == True].drop_duplicates(["particao_id", "query_id"])  # noqa: E712
+    """
+    % de ficheiros podados por particao, medio sobre TODAS as queries
+    SKIPPABLE (nao so as que filtram por coluna de particao). As queries
+    skippable que filtram por colunas que a particao nao usa contribuem com
+    pruning 0 — baixam a media, o que e correto: refletem que a particao nao
+    ajuda essas queries. Maior = a particao poda mais do workload skippable.
+    """
+    base = df[df.get("tipo_acesso", "skippable") == "skippable"] if "tipo_acesso" in df else df
+    base = base.drop_duplicates(["particao_id", "query_id"])
     if base.empty:
-        log.info("  (sem queries com filtro de particao — P1 ignorado)")
+        log.info("  (sem queries skippable — P1 ignorado)")
         return
     sk = base.groupby("particao_id")["pct_pruning"].mean()
     parts = ordenar_particoes(sk.index); sk = sk.reindex(parts)
@@ -402,7 +408,7 @@ def p1_pruning(df, nome, ts):
     ax.set_xticklabels([lbl(p) for p in parts], rotation=25, ha="right", fontsize=9)
     ax.set_ylabel("Ficheiros podados (%) — maior e melhor")
     ax.set_title(f"Particionamento · Pruning por tecnica\n[{dlabel(nome)}]  ·  "
-                 "queries com filtro de particao", fontsize=12, fontweight="bold")
+                 "media sobre todas as queries skippable", fontsize=12, fontweight="bold")
     ax.grid(axis="y", alpha=0.3)
     fig.tight_layout()
     _guardar(fig, f"PART1_pruning_{nome}_{ts}.png")
@@ -528,6 +534,114 @@ def tabela_resumo(df, nome, ts):
 
 
 # ═══════════════════════════════════════════════════════════════
+# TABELA DE DESEMPENHO — metricas e dois scores TOPSIS por particao
+# ═══════════════════════════════════════════════════════════════
+
+def _melhor_score_por_particao(df, pruning):
+    """
+    Corre o TOPSIS (scoring.score_dataset) com o modo de pruning dado e
+    devolve, por particao, o MELHOR score (o do melhor indice dessa particao).
+    Devolve (serie score por particao_id, dict de pesos).
+    """
+    from scoring import score_dataset
+    res = score_dataset(df, pruning=pruning)
+    tab = res.tabela
+    if not isinstance(tab.index, pd.MultiIndex):
+        return None, res.pesos
+    tab = tab.reset_index()
+    tab.columns = ["particao_id", "indexacao_id"] + list(tab.columns[2:])
+    melhor = tab.sort_values("score", ascending=False).drop_duplicates("particao_id")
+    return melhor.set_index("particao_id")["score"], res.pesos
+
+
+def tabela_desempenho(df, nome, ts):
+    """
+    Tabela de desempenho por TECNICA DE PARTICIONAMENTO, com, por particao:
+      - Latencia media das queries SKIPPABLE (ms)
+      - Pruning nas queries com filtro de particao (%) — EFICACIA
+      - Pruning medio sobre todas as skippable (%)      — COBERTURA
+      - Score A (TOPSIS, pruning = eficacia)
+      - Score B (TOPSIS, pruning = cobertura)
+
+    Objetivo: olhando so ao 1x, usar o pruning/score como preditor de
+    ESCALABILIDADE (quem poda mais le menos dados e escala melhor).
+    """
+    if not tem_particionamento(df):
+        return
+    try:
+        scA, pesosA = _melhor_score_por_particao(df, "filtro")
+        scB, pesosB = _melhor_score_por_particao(df, "skippable")
+    except Exception as e:
+        log.warning(f"  (tabela de desempenho: scoring indisponivel: {e})")
+        scA = scB = None; pesosA = pesosB = {}
+
+    sk = df[df.get("tipo_acesso", "skippable") == "skippable"] if "tipo_acesso" in df else df
+    parts = ordenar_particoes(df["particao_id"].unique())
+
+    # latencia media das skippable por particao
+    lat = sk.groupby("particao_id")["lat_query_ms"].mean()
+    # pruning eficacia (so queries com filtro de particao)
+    pe = (df[df["usa_coluna_particao"] == True]  # noqa: E712
+          .drop_duplicates(["particao_id", "query_id"])
+          .groupby("particao_id")["pct_pruning"].mean())
+    # pruning cobertura (todas as skippable)
+    pc = (sk.drop_duplicates(["particao_id", "query_id"])
+          .groupby("particao_id")["pct_pruning"].mean())
+
+    linhas = []
+    for p in parts:
+        linhas.append([
+            lbl(p),
+            f"{lat.get(p, float('nan')):.2f}" if p in lat else "—",
+            f"{pe.get(p, 0.0):.0f}" if p in pe else "0",
+            f"{pc.get(p, 0.0):.0f}" if p in pc else "0",
+            f"{scA.get(p, float('nan')):.3f}" if (scA is not None and p in scA) else "—",
+            f"{scB.get(p, float('nan')):.3f}" if (scB is not None and p in scB) else "—",
+        ])
+
+    col = ["Particao", "Lat. skippable\n(ms)", "Pruning filtro\n(%)",
+           "Pruning medio\n(%)", "Score A\n(eficacia)", "Score B\n(cobertura)"]
+
+    fig, ax = plt.subplots(figsize=(11, 0.7 + 0.5*len(linhas)))
+    ax.axis("off")
+    tab = ax.table(cellText=linhas, colLabels=col, loc="center", cellLoc="center")
+    tab.auto_set_font_size(False); tab.set_fontsize(9.5); tab.scale(1, 1.8)
+    for j in range(len(col)):
+        tab[0, j].set_facecolor(COR_HEADER); tab[0, j].set_text_props(color="white", fontweight="bold")
+    # cor da 1a coluna por particao; realce do melhor Score A e Score B
+    for r, p in enumerate(parts, 1):
+        tab[r, 0].set_facecolor(cor(p)); tab[r, 0].set_text_props(color="white", fontweight="bold")
+    def _realce(col_idx, serie):
+        if serie is None or serie.dropna().empty:
+            return
+        melhor_p = serie.idxmax()
+        if melhor_p in parts:
+            r = parts.index(melhor_p) + 1
+            tab[r, col_idx].set_facecolor("#FFEBD1")
+            tab[r, col_idx].set_text_props(fontweight="bold")
+    _realce(4, scA); _realce(5, scB)
+
+    pA = " · ".join(f"{c.split('_')[0]}:{w:.2f}" for c, w in pesosA.items()) if pesosA else ""
+    ax.set_title(f"Desempenho por particao · {dlabel(nome)}\n"
+                 f"Score TOPSIS entropy-weight  ·  A=pruning eficacia, B=pruning cobertura"
+                 + (f"  ·  pesos A: {pA}" if pA else ""),
+                 fontsize=11, fontweight="bold", pad=14)
+    fig.tight_layout()
+    _guardar(fig, f"TABELA_desempenho_{nome}_{ts}.png")
+
+    # tambem em CSV, para a tese
+    import csv
+    csv_path = os.path.join(VIS_PATH, f"TABELA_desempenho_{nome}_{ts}.csv")
+    with open(csv_path, "w", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        w.writerow(["particao", "lat_skippable_ms", "pruning_filtro_pct",
+                    "pruning_medio_pct", "score_A_eficacia", "score_B_cobertura"])
+        for p, linha in zip(parts, linhas):
+            w.writerow([p] + linha[1:])
+    log.info(f"  TABELA_desempenho_{nome}_{ts}.csv")
+
+
+# ═══════════════════════════════════════════════════════════════
 
 def _guardar(fig, fname):
     p = os.path.join(VIS_PATH, fname)
@@ -574,6 +688,7 @@ if __name__ == "__main__":
             p2_carga(d, nome, ts)
             p3_skew(d, nome, ts)
             p4_pruning_genero(d, nome, ts)
+            tabela_desempenho(d, nome, ts)
         else:
             log.info("  (so uma particao — graficos de particionamento ignorados)")
 
