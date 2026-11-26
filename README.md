@@ -1,51 +1,23 @@
-# DataLakes
+# Antes de usar
 
-Boa escolha. O ponto de partida é preparar o ambiente — uma vez que isso esteja a funcionar, todo o resto (geração de dados, particionamento, indexação) é construído em cima.Vou criar um guia de setup completo e os scripts de arranque para teres tudo a funcionar rapidamente.O ambiente aqui não tem acesso à internet, mas vou criar-te todos os ficheiros prontos a usar no teu computador. Aqui está o plano em 4 passos:Tens aqui o projecto completo. A ordem de execução é simples:
+Este codigo foi quase todo realizado atraves de LLMs. O codigo foi revisto pelo autor original, mas devido as multiplas versoes, podem ainda haver funcoes obsoletas/nao utilizadas.
 
-```bash
-# 1. Instalar dependências (uma vez só)
-pip install pyspark==3.5.1 delta-spark==3.2.0 faker duckdb pandas pyarrow
+Para testar o codigo utiliza o `menu.py`. Numa primeira execucao nao devem ser corridos os volumes todos, o 25x tem um tempo de execucao bastante elevado.
 
-# 2. Executar pela ordem dos números
-python 01_setup_spark.py          # confirma que tudo arranca
-python 02_gerador_batch.py        # ~1M transacções + clientes + produtos
-python 03_gerador_streaming.py    # 100k eventos em micro-batches
-python 04_gerador_nao_estruturado.py  # 200k reviews + logs JSON
-python 05_criar_zonas_delta.py    # cria as 3 zonas e aplica OPTIMIZE/ZORDER
-```
+Se pretendes utilizar este codigo recomendo que analises a dissertacao como um todo, mas no minimo os resultados e as conclusoes devem ser lidas.
 
-Algumas notas importantes sobre o que foi construído com a dissertação em mente:
+O codigo como esta ira ocupar por volta de **16.2 GB** de espaco no disco apos uma execucao completa.
 
-O `config.py` tem o skew intencional configurado — Lisboa e Porto dominam com 55% do tráfego, e Electrónica com 35% das vendas. Isso é crucial para a tese porque demonstra que as técnicas de particionamento se comportam de forma diferente com dados uniformes vs dados com skew.
+---
 
-O script `05_criar_zonas_delta.py` já aplica `OPTIMIZE ZORDER BY (regiao, categoria)` e usa `DESCRIBE DETAIL` para extrair métricas de número de ficheiros e tamanho — são exactamente os números que vais citar nos gráficos da tese.
+## Recomendações para reutilização do trabalho
 
-O passo seguinte natural será criar o `06_benchmark_queries.py` onde defines as queries de teste e medes latência antes/depois de cada técnica. Queres que avancemos para isso?
+Se pretendes utilizar este trabalho como inspiracao para o teu proprio benchmark do genero, serve lembrar que:
 
-Para consultar os dados — o DuckDB é a forma mais simples. Podes fazer queries SQL directamente sobre os ficheiros Parquet sem nenhuma configuração:
+- A escolha do sistema de base de dados é extremamente importante, procura um que ofereça bastante flexibilidade e não seja focado no desempenho (o importante é a flexibilidade de aplicares as técnicas de particionamento e indexação que quiseres, sem estar limitado).
+- Seria interessante faser uma análise de resultados completamente faseada, eu deixei os meus relatorios experimentais antigos (apesar da escrita ter sido feita toda com LLMs, a implementação ter sido alterada completamente, e apresentar múltiplos erros de interpretação), para demonstrar uma análise de dados mais compreensiva dos resultados.
+- Seria interessante adicionar uma nova fase com o fator lago de dados. Este fator seria para efetuar uma análise de dados para diferentes lagos, ou seja, um lago teria um workload de um unico genero de queries, outro teria os dados extremamente desbalanceados, etc.
 
-import duckdb
-con = duckdb.connect()
+## Interpretação dos resultados
 
-```bash
-# Consultar zona raw
-df = con.execute("""
-    SELECT regiao, COUNT(*) as n, SUM(valor_total) as total
-    FROM read_parquet('data/raw/transacoes/*.parquet')
-    GROUP BY regiao
-    ORDER BY total DESC
-""").df()
-print(df)
-
-# Consultar zona curated (com partition pruning automático)
-df = con.execute("""
-    SELECT mes, SUM(valor_total) as volume
-    FROM read_parquet('data/curated/transacoes/**/*.parquet', hive_partitioning=true)
-    WHERE ano = 2024
-    GROUP BY mes ORDER BY mes
-""").df()
-print(df)
-```
-
-O DuckDB usa automaticamente o partition pruning — quando filtras WHERE ano = 2024 ele só lê as pastas ano=2024/ e ignora as restantes. Isso é exactamente o que vais medir na dissertação.
-Para as técnicas de particionamento e indexação — cria um novo script dedicado, por exemplo 06_tecnicas_avancadas.py. O script 05 deve ficar como o pipeline de ingestão base. Separar é melhor por três razões: podes correr cada técnica de forma independente, comparam-se os resultados entre runs, e a estrutura fica mais clara para a dissertação.
+Se pretendes tirar conclusões deste benchmark para construir um lago de dados, serve relembrar que o mais importante é fazer uma análise profunda do lago, dos dados que vai ter, do workload aplicado. Esta análise irá demonstrar-se extremamente útil para a escolha das técnicas a ser aplicadas.
