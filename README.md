@@ -24,4 +24,4 @@ Se pretendes tirar conclusões deste benchmark para construir um lago de dados, 
 
 falar da arquitetura
 
-![alt text](https://https://github.com/Alexmartins01/DataLakes/arquitetura.png "Arquitetura")
+![alt text](https://github.com/Alexmartins01/DataLakes/blob/main/arquitetura.png "Arquitetura")
