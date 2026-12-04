@@ -21,3 +21,7 @@ Se pretendes utilizar este trabalho como inspiracao para o teu proprio benchmark
 ## Interpretação dos resultados
 
 Se pretendes tirar conclusões deste benchmark para construir um lago de dados, serve relembrar que o mais importante é fazer uma análise profunda do lago, dos dados que vai ter, do workload aplicado. Esta análise irá demonstrar-se extremamente útil para a escolha das técnicas a ser aplicadas.
+
+falar da arquitetura
+
+![alt text](https://https://github.com/Alexmartins01/DataLakes/arquitetura.png "Arquitetura")
